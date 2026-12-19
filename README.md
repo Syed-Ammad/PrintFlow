@@ -1,55 +1,58 @@
-# PrintFlow - Phase 1 + Phase 2 (local demo)
+# PrintFlow - Phases 1 to 4 (Multi-Shop SaaS + Local Demo)
 
-Next.js 14 + SQLite + Tailwind. Runs fully on your laptop.
+Next.js 14 App Router + SQLite (`better-sqlite3`) + Tailwind CSS. Runs fully on your laptop with zero external services required.
 
 ## Run
     npm install
     npm run dev          # or: npm run build && npm start
+    npm test             # run unit & DB integration tests (uses isolated temp DBs)
 
-On FIRST RUN the terminal prints the shopkeeper login (email owner@printflow.local + a random password).
-Open /dashboard once, then look at the terminal. To choose your own password up front:
+On FIRST RUN the terminal prints the demo shopkeeper login (`owner@printflow.local` + a random password).
+Open `/dashboard` once, then look at the terminal. To choose your own password up front:
 
     DASH_PASSWORD=YourStrongPass npm run dev
     (Windows PowerShell:  $env:DASH_PASSWORD="YourStrongPass"; npm run dev)
 
 To reset everything: stop the server and delete the `data` folder.
 
-- Customer page:  http://localhost:3000/s/campus-print-point
-- Shopkeeper:     http://localhost:3000/dashboard
+- Home:              http://localhost:3000
+- Demo customer UI:  http://localhost:3000/s/campus-print-point
+- Register new shop: http://localhost:3000/register
+- Shopkeeper portal: http://localhost:3000/dashboard
+- Password reset:    http://localhost:3000/reset-password
 
 ## Demo on phones (same Wi-Fi or phone hotspot)
-1. Find the laptop IP (`ipconfig` / `ip a`), e.g. 192.168.1.20
-2. Open http://192.168.1.20:3000/dashboard on the laptop -> Shop tab (QR code). The QR uses the address you opened.
-3. Scan with a phone. Allow Node.js through the Windows firewall.
+1. Find the laptop IP (`ipconfig` / `ip a`), e.g. `192.168.1.20`
+2. Open `http://192.168.1.20:3000/dashboard` on the laptop -> Shop tab (QR code). The QR uses the address you opened.
+3. Scan with a phone. Allow Node.js through the firewall.
 4. Open the dashboard on a second phone too (bottom tabs, big buttons). "Add to Home Screen" makes it feel like an app.
 
-## Phase 2 features
-- Real accounts: hashed passwords, expiring sessions, logout, change password
-- Order queue: Approve, Start printing, Ready, Hand over; Hold/Resume; Urgent priority; Cancel with reason
-- Payment: cash pending / paid / refunded; hand-over is blocked until payment is received
-- Shop controls: accepting-orders switch (customers see "Closed"), minutes per order (waiting time), file retention
-- Pricing editor with live example; reports (7-day cash, busiest hours, B&W vs colour pages); activity log
-- New-order sound, vibration and tab badge; customer notification + vibration when the order is ready
+## Implemented Features (Phases 1–4)
+- **Phase 1 (Customer Flow)**: QR shop page (`/s/[slug]`), multi-file PDF/JPG/PNG upload with magic-byte checks and `pdf-lib` page counting, per-file print settings, live paper preview, instant pricing, order submission, and token-protected live tracking (`/track/[no]`).
+- **Phase 2 (Shopkeeper Operations)**: scrypt auth + HttpOnly session cookies, order queue state machine (`submitted -> approved -> printing -> ready -> collected` / `hold` / `cancelled`), cash payment tracking, pricing editor, shop controls & QR poster, 7-day/30-day reports, and audit log.
+- **Phase 3 (SaaS & Payments)**:
+  - Multi-shop SaaS onboarding (`/register`, `POST /api/shops/register`) with unique slugs, isolated per-shop pricing, orders, and QR codes.
+  - Online payments (Easypaisa / JazzCash architecture with server-verified HMAC-SHA256 webhooks + safe local sandbox simulator at `/pay/[ref]`), while keeping Cash at Counter always available.
+  - Password reset / account recovery (`/reset-password`, single-use expiring tokens, terminal dev delivery + webhook email hook in `lib/mailer.js`).
+  - Additive, non-destructive `PRAGMA user_version` SQLite migrations (`lib/migrations.js`), `payment_method` / `paid_at` tracking, and cash vs. online revenue reports.
+- **Phase 4 (Staff Roles & Production Polish)**:
+  - Staff accounts & Role-Based Access Control (`owner` vs `staff` enforced in `lib/guard.js` & `lib/rbac.js`, owner staff management UI with instant session revocation on disable).
+  - Operational polish: optional customer print instructions (`customer_note`), printable monochrome order job ticket (`/dashboard/ticket/[id]`), and spreadsheet-safe CSV export (`/api/admin/orders/export`).
+  - Storage adapter boundary (`lib/storage.js`) and full production scaling guide in [docs/PRODUCTION.md](docs/PRODUCTION.md).
 
-## Security (done in the code)
-- Passwords: scrypt hashes; random session token in HttpOnly + SameSite=Strict cookie (only its hash stored); 12 h expiry
-- Login: rate limit per IP and per email, same error for unknown email, constant-time compare
-- CSRF: SameSite=Strict + Origin check on every write request
-- Order privacy: tracking needs a secret random token, not just the sequential order number
-- Uploads: real file signature checked (PDF/JPG/PNG), random stored names, cleaned file names, nosniff, size/page/count limits
-- Price tampering: server recalculates every price; settings are whitelisted; prices clamped
-- Cross-shop access: every admin query is filtered by the logged-in shop
-- Status rules: server-side state machine; unpaid orders cannot be collected
-- Privacy: files deleted when collected/cancelled and after retention hours (default 48)
-- Headers: CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy; no X-Powered-By
-- Audit log: login, status, payment, price, password changes, file opens
+## Security (built into the codebase)
+- Passwords: scrypt hashes; random session token in HttpOnly + SameSite=Strict cookie (only its SHA-256 hash stored); 12 h expiry
+- Login & recovery: rate limit per IP and per email, enumeration-safe responses, constant-time compare, single-use reset tokens revoking all sessions
+- CSRF: SameSite=Strict + Origin check on every browser write request
+- Payments: server calculates all prices; webhooks require HMAC-SHA256 signature verification, exact amount match, and idempotency
+- Order privacy: tracking requires a secret random token, not just the sequential order number
+- Uploads: real file signature checked (PDF/JPG/PNG), random stored names, path-traversal protection, nosniff, size/page/count limits, automatic retention deletion
+- Tenant & RBAC isolation: every admin query is scoped to `user.shop_id`; owner-only routes enforce `ownerOnly` in `lib/guard.js`
+- CSV export: RFC 4180 escaping with spreadsheet formula-injection neutralization
+- Headers: CSP, X-Frame-Options, Referrer-Policy, Permissions-Policy; no `X-Powered-By`
 
-## Before real internet deployment (not done yet)
-- HTTPS + COOKIE_SECURE=1, behind a reverse proxy (Caddy/Nginx) that sets x-forwarded-for correctly
-- PostgreSQL + private object storage for multiple shops/servers; automated backups
-- Password reset by email/SMS; staff roles (Phase 4); antivirus scan of uploads; run `npm audit`
-- Online payments: verify the gateway callback signature on the server, never trust the browser
+## Production Deployment
+See [docs/PRODUCTION.md](docs/PRODUCTION.md) for HTTPS/reverse-proxy configuration, PostgreSQL + Redis scaling, private S3/R2 object storage integration, live Easypaisa/JazzCash setup, and backups.
 
 ## Folder map
-lib/pricing.js (price + validation, shared) - lib/status.js (order rules) - lib/auth.js, guard.js, limit.js (security)
-lib/db.js (tables, seed, cleanup) - app/api/* (backend) - app/s/[slug] (customer) - app/track/[no] - app/dashboard
+`lib/db.js`, `lib/migrations.js`, `lib/storage.js` (data & storage) · `lib/pricing.js`, `lib/status.js`, `lib/csv.js` (core domain) · `lib/auth.js`, `lib/guard.js`, `lib/rbac.js`, `lib/reset.js`, `lib/mailer.js`, `lib/limit.js` (security) · `lib/payments.js`, `lib/shops.js` (SaaS & payments) · `app/api/*` (backend) · `app/s/[slug]`, `app/track/[no]`, `app/pay/[ref]`, `app/register`, `app/reset-password`, `app/dashboard`, `app/dashboard/ticket/[id]` (UI) · `tests/*.test.mjs` (automated tests).

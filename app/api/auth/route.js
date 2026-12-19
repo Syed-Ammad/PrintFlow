@@ -16,9 +16,10 @@ export async function POST(req) {
   const kIp = `login:ip:${clientIp(req)}`, kMail = `login:mail:${email}`;
   if (limited(kIp, 15, 15 * 60 * 1000) || limited(kMail, 6, 15 * 60 * 1000))
     return Response.json({ error: 'Too many attempts. Try again in 15 minutes.' }, { status: 429 });
-  const u = db.prepare('SELECT * FROM users WHERE email=?').get(email);
-  const ok = verifyPassword(String(b.password || '').slice(0, 200), u ? u.pw_hash : DUMMY) && !!u;
+  const u = db.prepare('SELECT u.*, COALESCE(s.active,1) AS shop_active FROM users u JOIN shops s ON s.id=u.shop_id WHERE u.email=?').get(email);
+  const ok = verifyPassword(String(b.password || '').slice(0, 200), u ? u.pw_hash : DUMMY) && !!u && u.active !== 0;
   if (!ok) return Response.json({ error: 'Wrong email or password' }, { status: 401 });
+  if (u.shop_active === 0) return Response.json({ error: 'This shop account is suspended. Contact VEXNOVA / PrintFlow.' }, { status: 403 });
   clearLimit(kMail);
   startSession(u.id);
   db.prepare('INSERT INTO audit (shop_id,user_id,action,detail,ip) VALUES (?,?,?,?,?)').run(u.shop_id, u.id, 'login', '', clientIp(req));
