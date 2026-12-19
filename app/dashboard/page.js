@@ -52,13 +52,14 @@ function Login({ onOk }) {
   );
 }
 
-function OrderCard({ o, act, onCancel, busy }) {
+function OrderCard({ o, act, onCancel, onPrint, agent, busy }) {
   const [open, setOpen] = useState(false);
   const wait = minutesAgo(o.created_at), live = ['submitted', 'approved'].includes(o.status);
   const sheets = o.docs.reduce((s, d) => s + d.print_pages * d.settings.copies, 0);
   const next = o.status === 'ready'
     ? (o.pay_status === 'paid' ? ['Hand over to customer', { status: 'collected' }] : [`Receive Rs. ${o.total} & hand over`, { status: 'collected', pay: 'paid' }])
     : { submitted: ['Approve order', { status: 'approved' }], approved: ['Start printing', { status: 'printing' }], printing: ['Mark ready', { status: 'ready' }], hold: ['Resume', { status: 'approved' }] }[o.status];
+  const canAutoPrint = !!(agent?.autoPrint && agent?.online && ['submitted', 'approved', 'printing'].includes(o.status) && o.docs.some((d) => d.available));
   const payBadge = () => {
     if (o.pay_status === 'paid') {
       const m = o.payment_method === 'easypaisa' ? 'Easypaisa' : o.payment_method === 'jazzcash' ? 'JazzCash' : o.payment_method === 'sandbox' ? 'Online' : 'Cash';
@@ -95,7 +96,10 @@ function OrderCard({ o, act, onCancel, busy }) {
         {o.note && <li className="text-red-700">Cancel reason: {o.note}</li>}
       </ul>}
       <div className="flex gap-2 flex-wrap">
-        {next && <button className="btn flex-1 min-w-[10rem]" disabled={busy} onClick={() => act(o, next[1])}>{next[0]}</button>}
+        {canAutoPrint && (
+          <button className="btn flex-1 min-w-[9rem] !bg-emerald-600" disabled={busy} onClick={() => onPrint(o)}>🖨️ Print Now</button>
+        )}
+        {next && <button className={`${canAutoPrint ? 'btn2' : 'btn'} flex-1 min-w-[9rem]`} disabled={busy} onClick={() => act(o, next[1])}>{next[0]}</button>}
         {open && <a className="btn2 btn-sm inline-flex items-center" href={`/dashboard/ticket/${o.id}`} target="_blank" rel="noreferrer">Print ticket</a>}
         {open && ACTIVE.includes(o.status) && <>
           {o.pay_status === 'pending' && <button className="btn2 btn-sm" disabled={busy} onClick={() => act(o, { pay: 'paid' })}>Cash received</button>}
@@ -294,6 +298,136 @@ function StaffCard({ toast }) {
   );
 }
 
+function PrintAgentCard({ toast }) {
+  const [ag, setAg] = useState(null);
+  const [newToken, setNewToken] = useState('');
+  const [busy, setBusy] = useState(false);
+
+  const load = () => call('/api/admin/agent').then((r) => { if (r.ok) setAg(r); });
+  useEffect(() => {
+    load();
+    const t = setInterval(() => { if (!document.hidden) load(); }, 5000);
+    return () => clearInterval(t);
+  }, []);
+
+  if (!ag) return <div className="card text-xs text-mute">Loading Print Agent…</div>;
+
+  const setMap = (k, v) => setAg((p) => ({ ...p, printerMap: { ...(p.printerMap || {}), [k]: v } }));
+
+  async function genToken() {
+    setBusy(true);
+    const r = await call('/api/admin/agent', 'POST');
+    setBusy(false);
+    if (!r.ok) { toast(r.error || 'Could not generate token', true); return; }
+    setNewToken(r.token);
+    toast('Pairing token generated ✓');
+    load();
+  }
+
+  async function saveConfig(nextAuto = ag.autoPrint, nextMap = ag.printerMap) {
+    setBusy(true);
+    const r = await call('/api/admin/agent', 'PUT', { autoPrint: nextAuto, printerMap: nextMap });
+    setBusy(false);
+    toast(r.ok ? 'Print Agent settings saved ✓' : (r.error || 'Save failed'), !r.ok);
+    load();
+  }
+
+  async function revoke() {
+    if (!confirm('Disconnect Print Agent? You can re-pair anytime.')) return;
+    const r = await call('/api/admin/agent', 'DELETE');
+    if (r.ok) { setNewToken(''); toast('Print Agent disconnected'); load(); }
+  }
+
+  const printers = ag.printers || [];
+
+  return (
+    <div className="card space-y-3">
+      <div className="flex items-center justify-between gap-2">
+        <div>
+          <h3 className="font-semibold">1-Click Print Agent</h3>
+          <p className="text-xs text-mute">Print directly to your Windows printers without Ctrl+P.</p>
+        </div>
+        <span className={`pill shrink-0 ${ag.online ? 'bg-green-100 text-green-700' : ag.paired ? 'bg-amber-100 text-amber-800' : 'bg-slate-100 text-slate-600'}`}>
+          {ag.online ? '● Online' : ag.paired ? '○ Offline' : 'Not paired'}
+        </span>
+      </div>
+
+      <div className="flex items-center justify-between gap-3 pt-1">
+        <div>
+          <p className="font-semibold text-sm">1-Click Auto Print mode</p>
+          <p className="text-xs text-mute">Turn OFF anytime to switch back to manual Open → Ctrl+P</p>
+        </div>
+        <button
+          type="button"
+          role="switch"
+          aria-checked={!!ag.autoPrint}
+          aria-label="1-Click Auto Print mode"
+          disabled={busy}
+          onClick={() => { const v = !ag.autoPrint; setAg((p) => ({ ...p, autoPrint: v })); saveConfig(v, ag.printerMap); }}
+          className={`w-12 h-7 rounded-full p-0.5 transition shrink-0 ${ag.autoPrint ? 'bg-brand' : 'bg-line'}`}
+        >
+          <span className={`block w-6 h-6 rounded-full bg-white transition ${ag.autoPrint ? 'translate-x-5' : ''}`} />
+        </button>
+      </div>
+
+      <div className="flex gap-2 flex-wrap">
+        <button type="button" className="btn2 btn-sm flex-1" disabled={busy} onClick={genToken}>
+          {ag.paired ? 'Regenerate Pairing Token' : 'Generate Pairing Token'}
+        </button>
+        {ag.paired && (
+          <button type="button" className="btn2 btn-sm text-red-600" disabled={busy} onClick={revoke}>Disconnect</button>
+        )}
+      </div>
+
+      {newToken && (
+        <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 space-y-1.5">
+          <p className="text-xs font-semibold text-brand">Copy this token once into agent/install-windows.bat:</p>
+          <div className="flex items-center gap-2">
+            <code className="text-xs font-mono break-all flex-1 bg-white px-2 py-1.5 rounded-lg border border-line">{newToken}</code>
+            <button type="button" className="btn2 btn-sm shrink-0" onClick={() => { navigator.clipboard?.writeText(newToken); toast('Token copied ✓'); }}>Copy</button>
+          </div>
+        </div>
+      )}
+
+      {ag.paired && (
+        <div className="space-y-2.5 border-t border-line pt-3">
+          <p className="lbl !mb-0">Printer Allocation ({printers.length} detected)</p>
+          {[['default', 'Default / Dedicated printer'], ['bw_a4', 'A4 Black & White'], ['color_a4', 'A4 Colour'], ['a3', 'A3 Printer']].map(([k, label]) => (
+            <div key={k}>
+              <label className="text-xs text-mute block mb-1" htmlFor={`pm_${k}`}>{label}</label>
+              {printers.length > 0 ? (
+                <select id={`pm_${k}`} className="inp !min-h-10 text-sm" value={ag.printerMap?.[k] || ''} onChange={(e) => setMap(k, e.target.value)}>
+                  <option value="">{k === 'default' ? 'OS Default Printer' : 'Use Default Printer'}</option>
+                  {printers.map((p) => <option key={p} value={p}>{p}</option>)}
+                </select>
+              ) : (
+                <input id={`pm_${k}`} className="inp !min-h-10 text-sm" placeholder="Start Print Agent on PC to auto-detect" value={ag.printerMap?.[k] || ''} onChange={(e) => setMap(k, e.target.value)} />
+              )}
+            </div>
+          ))}
+          <button type="button" className="btn btn-sm w-full" disabled={busy} onClick={() => saveConfig(ag.autoPrint, ag.printerMap)}>Save printer mapping</button>
+        </div>
+      )}
+
+      {ag.jobs?.length > 0 && (
+        <div className="border-t border-line pt-2.5 space-y-1">
+          <p className="lbl !mb-1">Recent print jobs</p>
+          <ul className="text-xs space-y-1 max-h-36 overflow-y-auto">
+            {ag.jobs.slice(0, 6).map((j) => (
+              <li key={j.id} className="flex justify-between gap-2">
+                <span className="truncate"><b>{j.order_no}</b> · {j.file_name}</span>
+                <span className={`shrink-0 font-semibold ${j.status === 'done' ? 'text-green-700' : j.status === 'failed' ? 'text-red-600' : 'text-brand'}`}>
+                  {j.status}{j.error ? `: ${j.error}` : ''}
+                </span>
+              </li>
+            ))}
+          </ul>
+        </div>
+      )}
+    </div>
+  );
+}
+
 function Settings({ toast, onSignOut }) {
   const [d, setD] = useState(null); const [pw, setPw] = useState({ current: '', next: '' });
   const load = () => call('/api/admin/shop').then(setD);
@@ -341,6 +475,7 @@ function Settings({ toast, onSignOut }) {
             </div>
             <button className="btn w-full" onClick={save}>Save shop</button></div>
         )}
+        {isOwner && <PrintAgentCard toast={toast} />}
         {isOwner && <StaffCard toast={toast} />}
         <div className="card space-y-3"><h3 className="font-semibold">Account & password</h3>
           <input className="inp" type="password" autoComplete="current-password" placeholder="Current password" value={pw.current} onChange={(e) => setPw({ ...pw, current: e.target.value })} />
@@ -369,6 +504,7 @@ export default function Dashboard() {
     orders: [],
     hasMore: false,
     shop: { name: '', accepting: 1 },
+    agent: { paired: false, online: false, autoPrint: false },
     user: null,
     stats: { counts: { active: 0, submitted: 0, printing: 0, ready: 0, hold: 0, done: 0, all: 0 }, todayCash: 0, maxId: 0 },
   });
@@ -441,6 +577,17 @@ export default function Dashboard() {
       setBusyId(null);
     }
   }
+  async function printOrder(o) {
+    setBusyId(o.id);
+    try {
+      const r = await call(`/api/admin/orders/${o.id}/print`, 'POST', {});
+      if (!r.ok) toast(r.error || 'Could not send to printer', true);
+      else toast(`Sent ${r.count} file(s) of ${o.order_no} to printer 🖨️`);
+      await load();
+    } finally {
+      setBusyId(null);
+    }
+  }
   async function toggleAccepting() {
     const accepting = !data.shop.accepting;
     setData((prev) => ({ ...prev, shop: { ...prev.shop, accepting: accepting ? 1 : 0 } }));
@@ -472,6 +619,11 @@ export default function Dashboard() {
         <div className="flex items-center gap-2 min-w-0">
           <h1 className="font-bold truncate">{data.shop.name || 'Dashboard'}</h1>
           {data.user?.role === 'staff' && <span className="pill bg-slate-100 text-slate-600 shrink-0">Staff</span>}
+          {data.agent?.autoPrint && (
+            <span className={`pill shrink-0 ${data.agent.online ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>
+              {data.agent.online ? '● Printer Ready' : '○ Printer Offline'}
+            </span>
+          )}
         </div>
         <button role="switch" aria-checked={!!data.shop.accepting} onClick={toggleAccepting} className="flex items-center gap-2 text-sm font-medium min-h-10">
           <span className={data.shop.accepting ? 'text-green-700' : 'text-red-700'}>{data.shop.accepting ? 'Accepting orders' : 'Paused'}</span>
@@ -489,7 +641,7 @@ export default function Dashboard() {
             {FILTERS.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={`shrink-0 min-h-10 px-4 rounded-full text-sm font-medium border ${filter === k ? 'bg-ink text-white border-ink' : 'bg-white border-line'}`}>{l} <span className="opacity-60">{counts[k] ?? 0}</span></button>)}
           </div>
           {shown.length === 0 && <div className="card text-center text-mute py-12">{counts.all ? 'No orders match this filter.' : 'No orders yet. Scan your shop QR code with a phone and place a test order.'}</div>}
-          <div className="grid lg:grid-cols-2 gap-3 items-start">{shown.map((o) => <OrderCard key={o.id} o={o} act={act} busy={busyId === o.id} onCancel={(x) => { setCancelFor(x); setReason(''); }} />)}</div>
+          <div className="grid lg:grid-cols-2 gap-3 items-start">{shown.map((o) => <OrderCard key={o.id} o={o} act={act} onPrint={printOrder} agent={data.agent} busy={busyId === o.id} onCancel={(x) => { setCancelFor(x); setReason(''); }} />)}</div>
           {data.hasMore && <div className="text-center"><button className="btn2" disabled={loadingMore} onClick={loadMore}>{loadingMore ? 'Loading…' : 'Load more orders'}</button></div>}
         </>}
         {view === 'reports' && <Reports isOwner={isOwner} />}

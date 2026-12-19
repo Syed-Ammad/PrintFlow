@@ -66,11 +66,16 @@ export const GET = admin(async (req, user) => {
     for (const o of orders) o.docs = byOrder.get(o.id) || [];
   }
 
-  const shop = db.prepare('SELECT name,accepting FROM shops WHERE id=?').get(user.shop_id);
+  const shop = db.prepare('SELECT name,accepting,auto_print,agent_token_hash,agent_last_seen FROM shops WHERE id=?').get(user.shop_id);
   return Response.json({
     orders,
     hasMore,
-    shop,
+    shop: { name: shop.name, accepting: shop.accepting },
+    agent: {
+      paired: !!shop.agent_token_hash,
+      online: !!shop.agent_token_hash && Number.isFinite(+shop.agent_last_seen) && Date.now() - +shop.agent_last_seen <= 30_000,
+      autoPrint: !!shop.auto_print,
+    },
     user: { name: user.name, email: user.email, role: user.role },
     stats: {
       counts: { active: agg.c_active, submitted: agg.c_submitted, printing: agg.c_printing, ready: agg.c_ready, hold: agg.c_hold, done: agg.c_done, all: agg.total_all },
