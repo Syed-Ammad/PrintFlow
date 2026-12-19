@@ -35,7 +35,13 @@ function Login({ onOk }) {
   return (
     <main className="min-h-screen grid place-items-center p-4">
       <form onSubmit={go} className="card w-full max-w-sm space-y-3 !p-6">
-        <h1 className="text-2xl font-bold text-brand">PrintFlow</h1><p className="text-mute text-sm -mt-2">Shop login</p>
+        <div className="flex items-center gap-2.5">
+          <img src="/logo.svg" alt="PrintFlow" className="w-9 h-9 rounded-xl shadow-sm shrink-0" />
+          <div>
+            <h1 className="text-xl font-bold text-brand leading-tight">PrintFlow</h1>
+            <p className="text-mute text-xs">Shop login</p>
+          </div>
+        </div>
         <input className="inp" type="email" autoComplete="username" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
         <div className="relative"><input className="inp pr-16" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
           <button type="button" className="absolute right-2 top-2 min-h-8 px-2 text-sm text-brand" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button></div>
@@ -606,7 +612,10 @@ export default function Dashboard() {
   return (
     <div className="min-h-screen md:pl-52">
       <aside className="hidden md:flex fixed inset-y-0 left-0 w-52 flex-col bg-white border-r border-line p-3 gap-1 no-print">
-        <p className="text-xl font-bold text-brand px-3 py-3">PrintFlow</p>
+        <div className="flex items-center gap-2.5 px-3 py-3">
+          <img src="/logo.svg" alt="PrintFlow" className="w-8 h-8 rounded-lg shadow-sm shrink-0" />
+          <p className="text-xl font-bold text-brand">PrintFlow</p>
+        </div>
         {navItems.map(([k, icon, l]) => <button key={k} onClick={() => setView(k)} className={`flex items-center gap-3 min-h-11 px-3 rounded-xl text-left font-medium ${view === k ? 'bg-blue-50 text-brand' : 'hover:bg-bg'}`}><span>{icon}</span>{l}{k === 'orders' && newCount > 0 && <span className="ml-auto pill bg-red-600 text-white">{newCount}</span>}</button>)}
         {data.user && (
           <div className="mt-auto px-3 py-2 text-xs text-mute border-t border-line/70">

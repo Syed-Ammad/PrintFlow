@@ -28,6 +28,7 @@ export default function RegisterShopPage() {
   const [slugEdited, setSlugEdited] = useState(false);
   const [slugState, setSlugState] = useState(null);
   const [showPw, setShowPw] = useState(false);
+  const [showCode, setShowCode] = useState(false);
   const [busy, setBusy] = useState(false);
   const [err, setErr] = useState('');
   const [origin, setOrigin] = useState('');
@@ -168,14 +169,21 @@ export default function RegisterShopPage() {
         {inviteRequired && (
           <div>
             <label className="lbl block" htmlFor="inviteCode">Activation code</label>
-            <input
-              id="inviteCode"
-              className="inp"
-              placeholder="Provided by VEXNOVA / PrintFlow"
-              value={f.inviteCode}
-              onChange={(e) => setF({ ...f, inviteCode: e.target.value })}
-              required
-            />
+            <div className="relative">
+              <input
+                id="inviteCode"
+                className="inp pr-16"
+                type={showCode ? 'text' : 'password'}
+                autoComplete="off"
+                placeholder="Provided by VEXNOVA / PrintFlow"
+                value={f.inviteCode}
+                onChange={(e) => setF({ ...f, inviteCode: e.target.value })}
+                required
+              />
+              <button type="button" className="absolute right-2 top-2 min-h-8 px-2 text-sm text-brand" onClick={() => setShowCode(!showCode)}>
+                {showCode ? 'Hide' : 'Show'}
+              </button>
+            </div>
           </div>
         )}
 

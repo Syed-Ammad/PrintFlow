@@ -2,18 +2,20 @@ import db from '@/lib/db';
 import storage from '@/lib/storage';
 import { clientIp, sameOrigin } from '@/lib/auth';
 import { limited } from '@/lib/limit';
-import { safeEq } from '@/lib/util';
+import { getRegisterSecret, setSetting, setSuperAdminPassword, verifySuperAdminSecret } from '@/lib/settings';
 
 function authorize(req) {
-  const secret = (process.env.SUPERADMIN_SECRET || '').trim();
-  if (!secret) return { ok: false, status: 503, error: 'SUPERADMIN_SECRET is not configured on the server' };
   const ip = clientIp(req);
   if (limited(`superadmin:${ip}`, 30, 5 * 60 * 1000)) {
     return { ok: false, status: 429, error: 'Too many requests' };
   }
   const provided = String(req.headers.get('x-superadmin-secret') || '').trim();
-  if (!provided || !safeEq(provided, secret)) {
-    return { ok: false, status: 401, error: 'Invalid Super-Admin secret' };
+  const check = verifySuperAdminSecret(provided);
+  if (!check.configured) {
+    return { ok: false, status: 503, error: 'SUPERADMIN_SECRET is not configured on the server' };
+  }
+  if (!check.ok) {
+    return { ok: false, status: 401, error: 'Invalid Super-Admin password' };
   }
   return { ok: true };
 }
@@ -33,7 +35,31 @@ export async function GET(req) {
     ORDER BY s.id DESC
   `).all();
 
-  return Response.json({ shops });
+  return Response.json({
+    shops,
+    settings: {
+      registerSecret: getRegisterSecret(),
+    },
+  });
+}
+
+export async function PUT(req) {
+  if (!sameOrigin(req)) return Response.json({ error: 'Blocked: bad origin' }, { status: 403 });
+  const auth = authorize(req);
+  if (!auth.ok) return Response.json({ error: auth.error }, { status: auth.status });
+
+  const b = await req.json().catch(() => ({}));
+  if (b.registerSecret !== undefined) {
+    const clean = String(b.registerSecret || '').trim().slice(0, 100);
+    setSetting('register_secret', clean);
+    return Response.json({ ok: true, registerSecret: clean });
+  }
+  if (b.newPassword !== undefined) {
+    const res = setSuperAdminPassword(b.newPassword);
+    if (!res.ok) return Response.json({ error: res.error }, { status: 400 });
+    return Response.json({ ok: true });
+  }
+  return Response.json({ error: 'Nothing to update' }, { status: 400 });
 }
 
 export async function PATCH(req) {

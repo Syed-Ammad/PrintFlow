@@ -10,9 +10,14 @@ export default function Home() {
   return (
     <main className="max-w-md mx-auto min-h-screen flex flex-col justify-between p-5 pt-12 pb-8">
       <div className="space-y-8">
-        <header className="space-y-2">
-          <span className="pill bg-blue-50 text-brand">Self-service printing</span>
-          <h1 className="text-4xl font-bold tracking-tight text-ink">PrintFlow</h1>
+        <header className="space-y-2.5">
+          <div className="flex items-center gap-3">
+            <img src="/logo.svg" alt="PrintFlow logo" className="w-11 h-11 rounded-2xl shadow-sm shrink-0" />
+            <div>
+              <span className="pill bg-blue-50 text-brand">Self-service printing</span>
+              <h1 className="text-3xl font-bold tracking-tight text-ink leading-tight mt-0.5">PrintFlow</h1>
+            </div>
+          </div>
           <p className="text-mute text-base">Scan. Upload. Pay. Print.</p>
         </header>
 

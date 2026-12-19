@@ -3,6 +3,7 @@ import { hashPassword } from '@/lib/password';
 import { startSession, clientIp, sameOrigin } from '@/lib/auth';
 import { limited } from '@/lib/limit';
 import { safeEq } from '@/lib/util';
+import { getRegisterSecret } from '@/lib/settings';
 import { validateSlug, validateRegistration, createShopWithOwner } from '@/lib/shops';
 
 export async function GET(req) {
@@ -10,7 +11,7 @@ export async function GET(req) {
     return Response.json({ error: 'Too many requests' }, { status: 429 });
   }
   const sp = new URL(req.url).searchParams;
-  const inviteRequired = !!(process.env.REGISTER_SECRET || '').trim();
+  const inviteRequired = !!getRegisterSecret();
   if (sp.get('config') === '1') {
     return Response.json({ inviteRequired });
   }
@@ -31,7 +32,7 @@ export async function POST(req) {
   }
 
   const body = await req.json().catch(() => ({}));
-  const requiredSecret = (process.env.REGISTER_SECRET || '').trim();
+  const requiredSecret = getRegisterSecret();
   if (requiredSecret && !safeEq(String(body.inviteCode || '').trim(), requiredSecret)) {
     return Response.json({ error: 'Invalid or missing activation code. Please contact VEXNOVA / PrintFlow.' }, { status: 403 });
   }
