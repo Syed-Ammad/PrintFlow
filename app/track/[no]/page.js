@@ -81,12 +81,12 @@ export default function Track({ params }) {
           <p className="text-xs font-medium text-mute truncate">{o.shop_name}</p>
           <div className="flex items-center gap-2 shrink-0">
             {live && (
-              <span className="pill bg-emerald-50 text-emerald-700">
-                <span className="w-1.5 h-1.5 rounded-full bg-emerald-600 animate-pulse" />
+              <span className="pill bg-emerald-50 dark:bg-emerald-500/20 text-emerald-700 dark:text-emerald-300">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 animate-pulse" />
                 Live
               </span>
             )}
-            <button type="button" onClick={() => load(true)} disabled={refreshing} className="text-xs font-semibold text-brand px-2 py-1 rounded-lg hover:bg-blue-50 disabled:opacity-50">
+            <button type="button" onClick={() => load(true)} disabled={refreshing} className="text-xs font-semibold text-brand px-2 py-1 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/20 disabled:opacity-50">
               {refreshing ? 'Updating…' : 'Refresh'}
             </button>
           </div>
@@ -98,7 +98,7 @@ export default function Track({ params }) {
           </button>
         </div>
         <div className="flex items-center justify-between gap-2">
-          <span className={`pill ${o.pay_status === 'paid' ? 'bg-green-100 text-green-700' : o.pay_status === 'refunded' ? 'bg-slate-100 text-slate-600' : 'bg-amber-100 text-amber-800'}`}>
+          <span className={`pill ${o.pay_status === 'paid' ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : o.pay_status === 'refunded' ? 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'}`}>
             {o.pay_status === 'paid' ? `Paid · ${methodLabel}` : o.pay_status === 'refunded' ? 'Refunded' : `Pay Rs. ${o.total} at counter`}
           </span>
           {updatedAt && <span className="text-[11px] text-mute">Updated {updatedAt}</span>}
@@ -108,15 +108,15 @@ export default function Track({ params }) {
             <button type="button" className="btn w-full" disabled={payBusy} onClick={startOnlinePay}>
               {payBusy ? 'Opening payment…' : `Pay Rs. ${o.total} online now`}
             </button>
-            {payErr && <p role="alert" className="text-xs text-red-600">{payErr}</p>}
+            {payErr && <p role="alert" className="text-xs text-red-600 dark:text-red-400">{payErr}</p>}
           </div>
         )}
       </div>
 
-      {o.status === 'ready' && <div className="pop rounded-2xl bg-green-600 text-white p-4 font-semibold text-center text-base shadow-sm">Your order is ready for collection</div>}
-      {isHold && <div className="rounded-2xl bg-amber-50 border border-amber-200 text-amber-800 p-4 text-sm font-medium">Your order is temporarily on hold. The shop will resume it shortly.</div>}
+      {o.status === 'ready' && <div className="pop rounded-2xl bg-gradient-to-r from-emerald-600 to-green-600 text-white p-4 font-semibold text-center text-base shadow-sm">Your order is ready for collection</div>}
+      {isHold && <div className="rounded-2xl bg-amber-50 dark:bg-amber-500/15 border border-amber-200 dark:border-amber-400/30 text-amber-800 dark:text-amber-200 p-4 text-sm font-medium">Your order is temporarily on hold. The shop will resume it shortly.</div>}
       {o.status === 'cancelled' ? (
-        <div className="card border-red-200 bg-red-50/40 text-red-700">
+        <div className="card border-red-200 dark:border-red-500/40 bg-red-50/40 dark:bg-red-500/10 text-red-700 dark:text-red-300">
           <p className="font-semibold">This order was cancelled.</p>
           {o.note && <p className="text-sm mt-1">Reason: {o.note}</p>}
         </div>

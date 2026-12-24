@@ -20,14 +20,20 @@ function useCountUp(v) {
   }, [v]);
   return x;
 }
-const describe = (s) => `${s.size} · ${s.color ? 'Colour' : 'B&W'} · ${s.duplex ? 'Double' : 'Single'}-sided · ${s.copies} ${s.copies > 1 ? 'copies' : 'copy'}`;
+const formatExtraKey = (k) => k.replace(/^custom_/, '').replace(/_[0-9a-f]{4}$/, '').replace(/_/g, ' ');
+const describe = (s, labelMap = {}) => {
+  const parts = [s.size, s.color ? 'Colour' : 'B&W', `${s.duplex ? 'Double' : 'Single'}-sided`, `${s.copies} ${s.copies > 1 ? 'copies' : 'copy'}`];
+  for (const k of ['binding', 'stapling', 'lamination']) if (s[k]) parts.push(k === 'binding' ? 'Spiral binding' : k[0].toUpperCase() + k.slice(1));
+  if (Array.isArray(s.customExtras)) for (const k of s.customExtras) parts.push(labelMap[k] || formatExtraKey(k));
+  return parts.join(' · ');
+};
 
 function Seg({ options, value, onChange }) {
   return (
     <div className="grid gap-2" style={{ gridTemplateColumns: `repeat(${options.length}, 1fr)` }}>
       {options.map(([v, label, sub, disabled]) => (
         <button key={String(v)} type="button" disabled={disabled} aria-pressed={value === v} onClick={() => { vib(8); onChange(v); }}
-          className={`min-h-12 px-2 py-1.5 rounded-xl border text-center transition active:scale-95 disabled:opacity-35 disabled:active:scale-100 ${value === v ? 'bg-brand text-white border-brand shadow-sm' : 'bg-white border-line'}`}>
+          className={`min-h-12 px-2 py-1.5 rounded-xl border text-center transition active:scale-95 disabled:opacity-35 disabled:active:scale-100 ${value === v ? 'bg-brand text-white border-brand shadow-sm shadow-blue-600/20' : 'bg-surface text-ink border-line hover:bg-bg'}`}>
           <span className="block text-sm font-semibold leading-tight">{label}</span>
           {sub && <span className={`block text-[11px] mt-0.5 leading-tight ${value === v ? 'text-white/80' : 'text-mute'}`}>{sub}</span>}
         </button>
@@ -95,6 +101,7 @@ export default function ShopPage({ params }) {
   const [shared, setShared] = useState(false);
   const [recent, setRecent] = useState([]);
   const [showRates, setShowRates] = useState(false);
+  const [showHelp, setShowHelp] = useState(false);
   const [appliedAll, setAppliedAll] = useState(false);
   const [copiesDraft, setCopiesDraft] = useState(null);
   const thumbsRef = useRef(new Set());
@@ -108,6 +115,8 @@ export default function ShopPage({ params }) {
   useEffect(() => { setCopiesDraft(null); }, [cur, step]);
 
   const prices = useMemo(() => (info?.prices ? Object.fromEntries(info.prices.map((p) => [p.key, p.value])) : {}), [info]);
+  const priceLabels = useMemo(() => (info?.prices ? Object.fromEntries(info.prices.map((p) => [p.key, p.label])) : {}), [info]);
+  const customExtraItems = useMemo(() => (info?.prices ? info.prices.filter((p) => p.key.startsWith('custom_')) : []), [info]);
   const calc = items.map((it) => priceDoc(prices, it.pages, it.settings));
   const total = calc.reduce((s, c) => s + (c.price || 0), 0);
   const hasError = calc.some((c) => c.error);
@@ -220,12 +229,13 @@ export default function ShopPage({ params }) {
     <main className="max-w-md mx-auto p-4 pb-36 space-y-4">
       <header className="card flex items-center justify-between gap-3">
         <div className="min-w-0">
-          <div className="flex items-center gap-2">
-            <span className={`pill ${open ? 'bg-green-100 text-green-700' : 'bg-red-100 text-red-700'}`}>
-              {open && <span className="w-1.5 h-1.5 rounded-full bg-green-600 animate-pulse" />}
+          <div className="flex items-center gap-2 flex-wrap">
+            <span className={`pill ${open ? 'bg-green-100 text-green-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300'}`}>
+              {open && <span className="w-1.5 h-1.5 rounded-full bg-green-600 dark:bg-emerald-400 animate-pulse" />}
               {open ? `~${info.waitMinutes}m wait` : 'Closed'}
             </span>
-            <button type="button" onClick={() => setShowRates(true)} className="text-xs font-semibold text-brand px-1.5 py-0.5 rounded-md hover:bg-blue-50">Rates</button>
+            <button type="button" onClick={() => setShowRates(true)} className="text-xs font-semibold text-brand px-2 py-0.5 rounded-md hover:bg-blue-50 dark:hover:bg-blue-500/15 transition">Rates</button>
+            <button type="button" onClick={() => setShowHelp(true)} className="text-xs font-semibold text-indigo-600 dark:text-indigo-300 px-2 py-0.5 rounded-md bg-indigo-50/80 dark:bg-indigo-500/15 hover:bg-indigo-100 dark:hover:bg-indigo-500/25 transition">? Help</button>
           </div>
           <h1 className="text-lg font-bold truncate mt-1">{shop.name}</h1>
           <p className="text-xs text-mute truncate">{shop.address} · {shop.hours}</p>
@@ -246,15 +256,15 @@ export default function ShopPage({ params }) {
 
       {step === 0 && <div className="space-y-3 slide-up">
         <label onDragOver={(e) => { e.preventDefault(); setDrag(true); }} onDragLeave={() => setDrag(false)} onDrop={(e) => { e.preventDefault(); setDrag(false); open && addFiles(e.dataTransfer.files); }}
-          className={`block rounded-2xl border-2 border-dashed text-center py-9 px-4 transition ${open ? 'cursor-pointer active:scale-[.99]' : 'opacity-50'} ${drag ? 'border-brand bg-blue-50' : 'border-line bg-white'}`}>
+          className={`block rounded-2xl border-2 border-dashed text-center py-9 px-4 transition ${open ? 'cursor-pointer active:scale-[.99]' : 'opacity-50'} ${drag ? 'border-brand bg-blue-50 dark:bg-blue-500/15' : 'border-line bg-surface'}`}>
           <input type="file" multiple disabled={!open} accept=".pdf,.jpg,.jpeg,.png,application/pdf,image/*" className="sr-only" onChange={(e) => { addFiles(e.target.files); e.target.value = ''; }} />
-          <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 text-brand grid place-items-center mb-2.5">
+          <div className="mx-auto w-12 h-12 rounded-2xl bg-blue-50 dark:bg-blue-500/20 text-brand grid place-items-center mb-2.5">
             <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" /><polyline points="17 8 12 3 7 8" /><line x1="12" y1="3" x2="12" y2="15" /></svg>
           </div>
           <p className="font-semibold text-base">{reading ? 'Reading document…' : items.length ? 'Add more documents' : 'Tap to upload documents'}</p>
           <p className="text-xs text-mute mt-1">PDF, JPG, PNG · up to 25 MB each · max {MAX_FILES} files</p>
         </label>
-        {err && <p role="alert" className="text-red-600 text-sm bg-red-50 rounded-xl p-3">{err}</p>}
+        {err && <p role="alert" className="text-red-600 dark:text-red-300 text-sm bg-red-50 dark:bg-red-500/15 rounded-xl p-3">{err}</p>}
         {items.map((x, i) => (
           <div key={x.id} className="card !p-3 flex items-center gap-3 slide-up">
             <FileIcon it={x} />
@@ -262,7 +272,7 @@ export default function ShopPage({ params }) {
               <p className="font-semibold text-sm truncate">{x.file.name}</p>
               <p className="text-xs text-mute mt-0.5">{x.pages} page{x.pages > 1 && 's'} · {(x.file.size / 1048576).toFixed(1)} MB</p>
             </div>
-            <button aria-label={`Remove ${x.file.name}`} className="w-10 h-10 rounded-xl text-mute hover:text-red-600 hover:bg-red-50 grid place-items-center text-lg transition" onClick={() => remove(i)}>✕</button>
+            <button aria-label={`Remove ${x.file.name}`} className="w-10 h-10 rounded-xl text-mute hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 grid place-items-center text-lg transition" onClick={() => remove(i)}>✕</button>
           </div>))}
         {recent.length > 0 && !items.length && (
           <div className="card space-y-1.5">
@@ -279,7 +289,7 @@ export default function ShopPage({ params }) {
 
       {step === 1 && it && <div className="space-y-3 slide-up">
         {items.length > 1 && <div className="flex gap-2 overflow-x-auto no-scrollbar pb-1 -mx-4 px-4">{items.map((x, i) => (
-          <button key={x.id} onClick={() => setCur(i)} className={`shrink-0 max-w-[10.5rem] truncate min-h-10 px-3.5 rounded-full text-xs font-semibold border transition ${i === cur ? 'bg-ink text-white border-ink' : 'bg-white border-line text-mute'}`}>{x.file.name}</button>))}</div>}
+          <button key={x.id} onClick={() => setCur(i)} className={`shrink-0 max-w-[10.5rem] truncate min-h-10 px-3.5 rounded-full text-xs font-semibold border transition ${i === cur ? 'bg-brand text-white border-brand' : 'bg-surface border-line text-mute'}`}>{x.file.name}</button>))}</div>}
         <section className="card space-y-4">
           <div className="flex items-center gap-3">
             <FileIcon it={it} />
@@ -349,7 +359,7 @@ export default function ShopPage({ params }) {
             <div className="flex gap-1.5 justify-end">
               {[1, 2, 5, 10].map((n) => (
                 <button key={n} type="button" onClick={() => { vib(6); setCopiesDraft(null); setS(cur, { copies: n }); }}
-                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${s.copies === n ? 'bg-ink text-white border-ink' : 'bg-white border-line text-mute'}`}>{n}×</button>
+                  className={`px-3 py-1 rounded-full text-xs font-semibold border transition ${s.copies === n ? 'bg-brand text-white border-brand' : 'bg-surface border-line text-mute'}`}>{n}×</button>
               ))}
             </div>
           </div>
@@ -367,20 +377,39 @@ export default function ShopPage({ params }) {
             <Seg value={s.orientation} onChange={(v) => setS(cur, { orientation: v })} options={[['auto', 'Auto'], ['portrait', 'Portrait'], ['landscape', 'Landscape']]} />
           </div>
 
-          {['binding', 'stapling', 'lamination'].some((k) => prices[k] != null) && <div><p className="lbl">Finishing</p>
-            <div className="grid gap-2">{['binding', 'stapling', 'lamination'].filter((k) => prices[k] != null).map((k) => (
-              <label key={k} className={`flex items-center justify-between min-h-12 px-3.5 rounded-xl border cursor-pointer transition ${s[k] ? 'border-brand bg-blue-50/70' : 'border-line'}`}>
-                <div>
-                  <span className="font-medium text-sm capitalize block">{k === 'binding' ? 'Spiral binding' : k}</span>
-                  <span className="text-[11px] text-mute">+ Rs. {prices[k]} / copy{s.copies > 1 ? ` (Rs. ${prices[k] * s.copies})` : ''}</span>
-                </div>
-                <input type="checkbox" className="w-5 h-5 accent-brand" checked={s[k]} onChange={(e) => { vib(6); setS(cur, { [k]: e.target.checked }); }} />
-              </label>))}</div></div>}
+          {(['binding', 'stapling', 'lamination'].some((k) => prices[k] != null) || customExtraItems.length > 0) && <div><p className="lbl">Finishing & extras</p>
+            <div className="grid gap-2">
+              {['binding', 'stapling', 'lamination'].filter((k) => prices[k] != null).map((k) => (
+                <label key={k} className={`flex items-center justify-between min-h-12 px-3.5 rounded-xl border cursor-pointer transition ${s[k] ? 'border-brand bg-blue-50/70 dark:bg-blue-500/15' : 'border-line'}`}>
+                  <div>
+                    <span className="font-medium text-sm block">{priceLabels[k] || (k === 'binding' ? 'Spiral binding' : k[0].toUpperCase() + k.slice(1))}</span>
+                    <span className="text-[11px] text-mute">+ Rs. {prices[k]} / copy{s.copies > 1 ? ` (Rs. ${prices[k] * s.copies})` : ''}</span>
+                  </div>
+                  <input type="checkbox" className="w-5 h-5 accent-brand" checked={s[k]} onChange={(e) => { vib(6); setS(cur, { [k]: e.target.checked }); }} />
+                </label>))}
+              {customExtraItems.map((item) => {
+                const picked = Array.isArray(s.customExtras) && s.customExtras.includes(item.key);
+                return (
+                  <label key={item.key} className={`flex items-center justify-between min-h-12 px-3.5 rounded-xl border cursor-pointer transition ${picked ? 'border-brand bg-blue-50/70 dark:bg-blue-500/15' : 'border-line'}`}>
+                    <div>
+                      <span className="font-medium text-sm block">{item.label}</span>
+                      <span className="text-[11px] text-mute">+ Rs. {item.value} / copy{s.copies > 1 ? ` (Rs. ${item.value * s.copies})` : ''}</span>
+                    </div>
+                    <input type="checkbox" className="w-5 h-5 accent-brand" checked={picked} onChange={(e) => {
+                      vib(6);
+                      const prev = Array.isArray(s.customExtras) ? s.customExtras : [];
+                      const next = e.target.checked ? [...new Set([...prev, item.key])] : prev.filter((k) => k !== item.key);
+                      setS(cur, { customExtras: next });
+                    }} />
+                  </label>
+                );
+              })}
+            </div></div>}
 
-          {calc[cur].error && <p role="alert" className="text-sm rounded-xl p-3 bg-red-50 text-red-700">{calc[cur].error}</p>}
+          {calc[cur].error && <p role="alert" className="text-sm rounded-xl p-3 bg-red-50 dark:bg-red-500/15 text-red-700 dark:text-red-300">{calc[cur].error}</p>}
 
           {items.length > 1 && <button className="btn2 btn-sm w-full" onClick={() => {
-            setItems((p) => p.map((x) => ({ ...x, settings: { ...s } })));
+            setItems((p) => p.map((x) => ({ ...x, settings: { ...s, ...(Array.isArray(s.customExtras) ? { customExtras: [...s.customExtras] } : {}) } })));
             vib(15); setAppliedAll(true); setTimeout(() => setAppliedAll(false), 1600);
           }}>{appliedAll ? 'Applied to all files ✓' : 'Apply these settings to all files'}</button>}
         </section>
@@ -391,18 +420,18 @@ export default function ShopPage({ params }) {
           <div key={x.id} className="card space-y-1.5">
             <div className="flex justify-between gap-2 items-center"><p className="font-semibold text-sm truncate">{x.file.name}</p><b className="shrink-0">Rs. {calc[i].price}</b></div>
             <div className="flex items-center justify-between gap-2">
-              <p className="text-xs text-mute">{calc[i].pages} pg · {describe(x.settings)}</p>
-              <button className="text-brand text-xs font-semibold shrink-0 py-1 px-2 rounded-lg hover:bg-blue-50" onClick={() => { setCur(i); setStep(1); }}>Edit</button>
+              <p className="text-xs text-mute">{calc[i].pages} pg · {describe(x.settings, priceLabels)}</p>
+              <button className="text-brand text-xs font-semibold shrink-0 py-1 px-2 rounded-lg hover:bg-blue-50 dark:hover:bg-blue-500/20" onClick={() => { setCur(i); setStep(1); }}>Edit</button>
             </div>
           </div>))}
-        <div className="card flex justify-between items-center text-base font-bold"><span>Total payable</span><span className="text-xl">Rs. {total}</span></div>
+        <div className="card flex justify-between items-center text-base font-bold"><span>Total payable</span><span className="text-xl text-brand">Rs. {total}</span></div>
         <div className="card space-y-3">
           <p className="lbl !mb-0">Payment</p>
           <button
             type="button"
             aria-pressed={payMethod === 'cash'}
             onClick={() => { vib(8); setPayMethod('cash'); }}
-            className={`w-full text-left rounded-xl p-3 transition ${payMethod === 'cash' ? 'border-2 border-brand bg-blue-50/70' : 'border border-line bg-white'}`}
+            className={`w-full text-left rounded-xl p-3 transition ${payMethod === 'cash' ? 'border-2 border-brand bg-blue-50/70 dark:bg-blue-500/15' : 'border border-line bg-surface'}`}
           >
             <p className="font-semibold text-sm">Pay cash at counter</p>
             <p className="text-xs text-mute">Pay when collecting your prints</p>
@@ -412,7 +441,7 @@ export default function ShopPage({ params }) {
               type="button"
               aria-pressed={payMethod === 'online'}
               onClick={() => { vib(8); setPayMethod('online'); }}
-              className={`w-full text-left rounded-xl p-3 transition ${payMethod === 'online' ? 'border-2 border-brand bg-blue-50/70' : 'border border-line bg-white'}`}
+              className={`w-full text-left rounded-xl p-3 transition ${payMethod === 'online' ? 'border-2 border-brand bg-blue-50/70 dark:bg-blue-500/15' : 'border border-line bg-surface'}`}
             >
               <p className="font-semibold text-sm">
                 Pay online ({shop.payment_provider === 'easypaisa' ? 'Easypaisa' : shop.payment_provider === 'jazzcash' ? 'JazzCash' : 'Easypaisa / JazzCash Sandbox'})
@@ -443,20 +472,68 @@ export default function ShopPage({ params }) {
           </div>
         </div>
         <p className="text-xs text-mute text-center px-2">Files are used only for this print job and deleted automatically after collection.</p>
-        {err && <p role="alert" className="text-red-600 text-sm bg-red-50 rounded-xl p-3">{err}</p>}
+        {err && <p role="alert" className="text-red-600 dark:text-red-300 text-sm bg-red-50 dark:bg-red-500/15 rounded-xl p-3">{err}</p>}
       </div>}
 
       {showRates && (
-        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40" onClick={() => setShowRates(false)}>
-          <div role="dialog" aria-modal="true" aria-label="Shop price list" onClick={(e) => e.stopPropagation()} className="slide-up bg-white w-full md:max-w-md rounded-t-2xl md:rounded-2xl p-5 space-y-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))]">
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowRates(false)}>
+          <div role="dialog" aria-modal="true" aria-label="Shop price list" onClick={(e) => e.stopPropagation()} className="slide-up bg-surface/90 dark:bg-surface/85 backdrop-blur-2xl text-ink border border-white/60 dark:border-white/15 shadow-2xl w-full md:max-w-md rounded-t-2xl md:rounded-2xl p-5 space-y-3 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto">
             <div className="flex justify-between items-center"><h2 className="font-bold text-base">Shop price list</h2><button aria-label="Close" className="w-9 h-9 rounded-full hover:bg-bg" onClick={() => setShowRates(false)}>✕</button></div>
             <ul className="text-sm divide-y divide-line/60">{info.prices.map((p) => <li key={p.key} className="flex justify-between py-2"><span className="text-mute">{p.label}</span><b>{p.key === 'double_discount' ? `${p.value}%` : `Rs. ${p.value}`}</b></li>)}</ul>
           </div>
         </div>
       )}
 
+      {showHelp && (
+        <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={() => setShowHelp(false)}>
+          <div role="dialog" aria-modal="true" aria-label="How to print" onClick={(e) => e.stopPropagation()} className="slide-up bg-surface/90 dark:bg-surface/85 backdrop-blur-2xl text-ink border border-white/60 dark:border-white/15 shadow-2xl w-full md:max-w-md rounded-t-2xl md:rounded-2xl p-5 space-y-4 pb-[calc(1.25rem+env(safe-area-inset-bottom))] max-h-[85vh] overflow-y-auto">
+            <div className="flex justify-between items-center">
+              <div>
+                <h2 className="font-bold text-base">How to Print — Step by Step</h2>
+                <p className="text-xs text-mute">Quick guide for {shop.name}</p>
+              </div>
+              <button aria-label="Close" className="w-9 h-9 rounded-full hover:bg-bg" onClick={() => setShowHelp(false)}>✕</button>
+            </div>
+            <ol className="space-y-3 text-sm">
+              <li className="flex gap-3">
+                <span className="w-7 h-7 rounded-full bg-brand text-white font-bold text-xs grid place-items-center shrink-0">1</span>
+                <div>
+                  <p className="font-semibold">Upload your files</p>
+                  <p className="text-xs text-mute mt-0.5">Tap the upload box and pick your PDF, JPG, or PNG files (up to {MAX_FILES} files, 25 MB each). Tap <b>Continue</b>.</p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="w-7 h-7 rounded-full bg-brand text-white font-bold text-xs grid place-items-center shrink-0">2</span>
+                <div>
+                  <p className="font-semibold">Choose your print options</p>
+                  <p className="text-xs text-mute mt-0.5">Pick paper size (A4/A3/A5), B&amp;W or Colour, Single or Double-sided, copies, page range, and any extras (binding, stapling, etc.). The total price updates live.</p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="w-7 h-7 rounded-full bg-brand text-white font-bold text-xs grid place-items-center shrink-0">3</span>
+                <div>
+                  <p className="font-semibold">Review &amp; place your order</p>
+                  <p className="text-xs text-mute mt-0.5">Check your total, choose Cash at counter{shop.online_payments ? ' or Pay online' : ''}, add any special instructions if needed, and tap <b>Place order</b>.</p>
+                </div>
+              </li>
+              <li className="flex gap-3">
+                <span className="w-7 h-7 rounded-full bg-emerald-600 text-white font-bold text-xs grid place-items-center shrink-0">4</span>
+                <div>
+                  <p className="font-semibold">Show your order number &amp; collect</p>
+                  <p className="text-xs text-mute mt-0.5">You will get an order number (e.g. <b>PF-001</b>) with live status updates. When it says <b>Ready</b>, show your order number at the counter and collect your prints.</p>
+                </div>
+              </li>
+            </ol>
+            <div className="rounded-xl bg-blue-50/70 dark:bg-blue-500/10 border border-blue-200/70 dark:border-blue-400/20 p-3 text-xs text-mute">
+              <b className="text-ink">Privacy:</b> Your files are only used to print your order and are automatically deleted after collection.
+            </div>
+            <button type="button" className="btn w-full" onClick={() => setShowHelp(false)}>Got it</button>
+          </div>
+        </div>
+      )}
+
       {items.length > 0 && (
-        <div className="fixed bottom-0 inset-x-0 bg-white/95 backdrop-blur border-t border-line p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
+        <div className="fixed bottom-0 inset-x-0 bg-surface/80 dark:bg-surface/75 backdrop-blur-xl border-t border-white/60 dark:border-white/10 p-3 pb-[calc(0.75rem+env(safe-area-inset-bottom))]">
           {busy && <div className="max-w-md mx-auto mb-2"><div className="h-1.5 rounded-full bg-line overflow-hidden"><div className="h-full bg-brand transition-all" style={{ width: `${progress}%` }} /></div><p className="text-xs text-mute mt-1">Uploading {progress}%</p></div>}
           <div className="max-w-md mx-auto flex items-center gap-2.5">
             {step > 0 && (

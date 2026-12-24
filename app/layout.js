@@ -1,6 +1,13 @@
 import './globals.css';
 export const metadata = { title: 'PrintFlow', description: 'Scan. Upload. Pay. Print.' };
-export const viewport = { width: 'device-width', initialScale: 1, themeColor: '#2563EB' };
+export const viewport = {
+  width: 'device-width',
+  initialScale: 1,
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#2563EB' },
+    { media: '(prefers-color-scheme: dark)', color: '#0B1120' },
+  ],
+};
 export default function RootLayout({ children }) {
   return (
     <html lang="en">

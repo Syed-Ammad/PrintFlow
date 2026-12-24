@@ -11,15 +11,36 @@ async function call(url, method = 'GET', body) {
     return { ...d, ok: r.ok, code: r.status };
   } catch { return { ok: false, code: 0, error: 'No connection to the server' }; }
 }
-const COLOR = { submitted: 'bg-amber-100 text-amber-800', approved: 'bg-blue-100 text-blue-700', hold: 'bg-orange-100 text-orange-700', printing: 'bg-indigo-100 text-indigo-700', ready: 'bg-green-100 text-green-700', collected: 'bg-slate-100 text-slate-600', cancelled: 'bg-red-100 text-red-700' };
-const PAY = { pending: ['Cash pending', 'bg-amber-100 text-amber-800'], paid: ['Paid', 'bg-green-100 text-green-700'], refunded: ['Refunded', 'bg-slate-100 text-slate-600'] };
+const COLOR = {
+  submitted: 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+  approved: 'bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300',
+  hold: 'bg-orange-100 text-orange-700 dark:bg-orange-500/20 dark:text-orange-300',
+  printing: 'bg-indigo-100 text-indigo-700 dark:bg-indigo-500/20 dark:text-indigo-300',
+  ready: 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300',
+  collected: 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300',
+  cancelled: 'bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300',
+};
+const ACCENT = {
+  submitted: 'border-l-4 border-l-amber-500',
+  approved: 'border-l-4 border-l-blue-500',
+  hold: 'border-l-4 border-l-orange-500',
+  printing: 'border-l-4 border-l-indigo-500',
+  ready: 'border-l-4 border-l-emerald-500',
+  collected: 'border-l-4 border-l-slate-300 dark:border-l-slate-600',
+  cancelled: 'border-l-4 border-l-red-500',
+};
+const PAY = {
+  pending: ['Cash pending', 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'],
+  paid: ['Paid', 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'],
+  refunded: ['Refunded', 'bg-slate-100 text-slate-600 dark:bg-slate-700/60 dark:text-slate-300'],
+};
 const NAV = [['orders', '🖨️', 'Orders'], ['reports', '📊', 'Reports'], ['pricing', '💰', 'Pricing'], ['settings', '⚙️', 'Shop']];
 
 function Sheet({ title, onClose, children }) {
   return (
-    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/40" onClick={onClose}>
-      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="slide-up bg-white w-full md:max-w-md rounded-t-2xl md:rounded-2xl p-4 space-y-3 pb-[calc(1rem+env(safe-area-inset-bottom))]">
-        <div className="flex justify-between items-center"><h2 className="font-bold text-lg">{title}</h2><button aria-label="Close" className="w-10 h-10" onClick={onClose}>✕</button></div>{children}
+    <div className="fixed inset-0 z-50 flex items-end md:items-center justify-center bg-black/50 backdrop-blur-sm" onClick={onClose}>
+      <div role="dialog" aria-modal="true" aria-label={title} onClick={(e) => e.stopPropagation()} className="slide-up bg-surface/90 dark:bg-surface/85 backdrop-blur-xl text-ink border border-white/60 dark:border-white/15 w-full md:max-w-md rounded-t-2xl md:rounded-2xl p-4 space-y-3 pb-[calc(1rem+env(safe-area-inset-bottom))] shadow-2xl">
+        <div className="flex justify-between items-center"><h2 className="font-bold text-lg">{title}</h2><button aria-label="Close" className="w-10 h-10 rounded-full hover:bg-bg" onClick={onClose}>✕</button></div>{children}
       </div>
     </div>
   );
@@ -35,20 +56,21 @@ function Login({ onOk }) {
   return (
     <main className="min-h-screen grid place-items-center p-4">
       <form onSubmit={go} className="card w-full max-w-sm space-y-3 !p-6">
-        <div className="flex items-center gap-2.5">
-          <img src="/logo.svg" alt="PrintFlow" className="w-9 h-9 rounded-xl shadow-sm shrink-0" />
+        <div className="flex items-center gap-3">
+          <img src="/logo.svg" alt="PrintFlow" className="w-10 h-10 rounded-xl shadow-sm shrink-0" />
           <div>
-            <h1 className="text-xl font-bold text-brand leading-tight">PrintFlow</h1>
-            <p className="text-mute text-xs">Shop login</p>
+            <p className="text-[11px] font-semibold uppercase tracking-wider text-brand">Welcome back</p>
+            <h1 className="text-xl font-bold text-ink leading-tight">PrintFlow Dashboard</h1>
           </div>
         </div>
+        <p className="text-xs text-mute">Sign in to manage your print queue, pricing, and shop QR.</p>
         <input className="inp" type="email" autoComplete="username" placeholder="Email" value={f.email} onChange={(e) => setF({ ...f, email: e.target.value })} required />
         <div className="relative"><input className="inp pr-16" type={show ? 'text' : 'password'} autoComplete="current-password" placeholder="Password" value={f.password} onChange={(e) => setF({ ...f, password: e.target.value })} required />
           <button type="button" className="absolute right-2 top-2 min-h-8 px-2 text-sm text-brand" onClick={() => setShow(!show)}>{show ? 'Hide' : 'Show'}</button></div>
         <div className="text-right -mt-1">
           <a href="/reset-password" className="text-xs font-semibold text-brand hover:underline">Forgot password?</a>
         </div>
-        {err && <p role="alert" className="text-red-600 text-sm">{err}</p>}
+        {err && <p role="alert" className="text-red-600 dark:text-red-400 text-sm">{err}</p>}
         <button className="btn w-full" disabled={busy}>{busy ? 'Signing in…' : 'Sign in'}</button>
         <p className="text-xs text-mute text-center pt-1">
           New print shop? <a href="/register" className="text-brand font-semibold hover:underline">Register your shop</a>
@@ -69,25 +91,25 @@ function OrderCard({ o, act, onCancel, onPrint, agent, busy }) {
   const payBadge = () => {
     if (o.pay_status === 'paid') {
       const m = o.payment_method === 'easypaisa' ? 'Easypaisa' : o.payment_method === 'jazzcash' ? 'JazzCash' : o.payment_method === 'sandbox' ? 'Online' : 'Cash';
-      return [`Paid · ${m}`, 'bg-green-100 text-green-700'];
+      return [`Paid · ${m}`, 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300'];
     }
     return PAY[o.pay_status];
   };
   const [payLabel, payCls] = payBadge();
   return (
-    <article className={`card space-y-3 slide-up ${o.urgent && ACTIVE.includes(o.status) ? 'border-amber-400 ring-1 ring-amber-300' : ''}`}>
+    <article className={`card space-y-3 slide-up ${ACCENT[o.status] || ''} ${o.urgent && ACTIVE.includes(o.status) ? 'ring-2 ring-amber-400/80 dark:ring-amber-400/60' : ''}`}>
       <button className="w-full text-left" onClick={() => setOpen(!open)} aria-expanded={open}>
         <div className="flex justify-between items-start gap-2">
-          <div className="min-w-0"><p className="font-bold">{o.urgent ? '⭐ ' : ''}{o.order_no}</p><p className="text-sm text-mute">{o.docs.length} file{o.docs.length > 1 && 's'} · {sheets} pages · {ago(o.created_at)}</p></div>
-          <div className="text-right shrink-0"><p className="font-bold">Rs. {o.total}</p><span className={`pill ${payCls}`}>{payLabel}</span></div>
+          <div className="min-w-0"><p className="font-bold text-ink">{o.urgent ? '⭐ ' : ''}{o.order_no}</p><p className="text-sm text-mute">{o.docs.length} file{o.docs.length > 1 && 's'} · {sheets} pages · {ago(o.created_at)}</p></div>
+          <div className="text-right shrink-0"><p className="font-bold text-ink">Rs. {o.total}</p><span className={`pill ${payCls}`}>{payLabel}</span></div>
         </div>
         <div className="mt-2 flex items-center gap-2 flex-wrap"><span className={`pill ${COLOR[o.status]}`}>{LABEL[o.status]}</span>
-          {live && wait >= 15 && <span className="pill bg-red-100 text-red-700">Waiting {wait} min</span>}
-          {o.customer_note && <span className="pill bg-blue-50 text-brand">Note</span>}
+          {live && wait >= 15 && <span className="pill bg-red-100 text-red-700 dark:bg-red-500/20 dark:text-red-300">Waiting {wait} min</span>}
+          {o.customer_note && <span className="pill bg-blue-100 text-blue-700 dark:bg-blue-500/20 dark:text-blue-300">Note</span>}
           {o.phone && <span className="text-xs text-mute">{o.phone}</span>}<span className="ml-auto text-mute text-sm">{open ? '▲' : '▼'}</span></div>
       </button>
       {o.customer_note && (
-        <div className="rounded-xl bg-blue-50/70 border border-blue-200/80 px-3 py-2 text-xs text-ink">
+        <div className="rounded-xl bg-blue-50/80 dark:bg-blue-500/10 border border-blue-200/80 dark:border-blue-400/30 px-3 py-2 text-xs text-ink">
           <span className="font-semibold text-brand">Instructions: </span>
           <span className="whitespace-pre-wrap break-words">{o.customer_note}</span>
         </div>
@@ -96,22 +118,22 @@ function OrderCard({ o, act, onCancel, onPrint, agent, busy }) {
         {o.docs.map((d) => (
           <li key={d.id} className="flex justify-between gap-3 items-center">
             <span className="min-w-0"><b className="block truncate">{d.name}</b>
-              <span className="text-mute">{d.print_pages} pg · {d.settings.size} · {d.settings.color ? 'Colour' : 'B&W'} · {d.settings.duplex ? 'Double' : 'Single'} · {d.settings.copies}×{d.settings.range === 'custom' ? ` · pages ${d.settings.rangeText}` : ''}{['binding', 'stapling', 'lamination'].filter((k) => d.settings[k]).map((k) => ` · ${k}`)}</span></span>
-            {d.available ? <a className="btn2 btn-sm shrink-0 flex items-center" href={`/api/admin/files/${d.id}`} target="_blank" rel="noreferrer">Open</a> : <span className="text-mute shrink-0 text-xs">Deleted</span>}
+              <span className="text-mute">{d.print_pages} pg · {d.settings.size} · {d.settings.color ? 'Colour' : 'B&W'} · {d.settings.duplex ? 'Double' : 'Single'} · {d.settings.copies}×{d.settings.range === 'custom' ? ` · pages ${d.settings.rangeText}` : ''}{['binding', 'stapling', 'lamination'].filter((k) => d.settings[k]).map((k) => ` · ${k}`)}{(Array.isArray(d.settings.customExtras) ? d.settings.customExtras : []).map((k) => ` · ${k.replace(/^custom_/, '').replace(/_[0-9a-f]{4}$/, '').replace(/_/g, ' ')}`)}</span></span>
+            {d.available ? <a className="btn2 btn-sm shrink-0 flex items-center !border-blue-300 dark:!border-blue-500/40 !text-brand" href={`/api/admin/files/${d.id}`} target="_blank" rel="noreferrer">Open</a> : <span className="text-mute shrink-0 text-xs">Deleted</span>}
           </li>))}
-        {o.note && <li className="text-red-700">Cancel reason: {o.note}</li>}
+        {o.note && <li className="text-red-600 dark:text-red-400">Cancel reason: {o.note}</li>}
       </ul>}
       <div className="flex gap-2 flex-wrap">
         {canAutoPrint && (
-          <button className="btn flex-1 min-w-[9rem] !bg-emerald-600" disabled={busy} onClick={() => onPrint(o)}>🖨️ Print Now</button>
+          <button className="btn flex-1 min-w-[9rem] !from-emerald-600 !to-teal-600 hover:!from-emerald-500 hover:!to-teal-500 !shadow-emerald-600/25" disabled={busy} onClick={() => onPrint(o)}>🖨️ Print Now</button>
         )}
-        {next && <button className={`${canAutoPrint ? 'btn2' : 'btn'} flex-1 min-w-[9rem]`} disabled={busy} onClick={() => act(o, next[1])}>{next[0]}</button>}
+        {next && <button className={`${canAutoPrint ? 'btn2' : 'btn'} flex-1 min-w-[9rem] ${o.status === 'ready' && !canAutoPrint ? '!from-emerald-600 !to-green-600 hover:!from-emerald-500 hover:!to-green-500 !shadow-emerald-600/25' : ''}`} disabled={busy} onClick={() => act(o, next[1])}>{next[0]}</button>}
         {open && <a className="btn2 btn-sm inline-flex items-center" href={`/dashboard/ticket/${o.id}`} target="_blank" rel="noreferrer">Print ticket</a>}
         {open && ACTIVE.includes(o.status) && <>
-          {o.pay_status === 'pending' && <button className="btn2 btn-sm" disabled={busy} onClick={() => act(o, { pay: 'paid' })}>Cash received</button>}
-          {FLOW[o.status].includes('hold') && <button className="btn2 btn-sm" disabled={busy} onClick={() => act(o, { status: 'hold' })}>Hold</button>}
-          <button className="btn2 btn-sm" disabled={busy} onClick={() => act(o, { urgent: !o.urgent })}>{o.urgent ? 'Remove priority' : '⭐ Urgent'}</button>
-          <button className="btn2 btn-sm text-red-600" disabled={busy} onClick={() => onCancel(o)}>Cancel</button></>}
+          {o.pay_status === 'pending' && <button className="btn2 btn-sm !border-emerald-300 dark:!border-emerald-500/40 !text-emerald-700 dark:!text-emerald-300" disabled={busy} onClick={() => act(o, { pay: 'paid' })}>Cash received</button>}
+          {FLOW[o.status].includes('hold') && <button className="btn2 btn-sm !border-orange-300 dark:!border-orange-500/40 !text-orange-700 dark:!text-orange-300" disabled={busy} onClick={() => act(o, { status: 'hold' })}>Hold</button>}
+          <button className="btn2 btn-sm !border-amber-300 dark:!border-amber-500/40 !text-amber-700 dark:!text-amber-300" disabled={busy} onClick={() => act(o, { urgent: !o.urgent })}>{o.urgent ? 'Remove priority' : '⭐ Urgent'}</button>
+          <button className="btn2 btn-sm !border-red-300 dark:!border-red-500/40 !text-red-600 dark:!text-red-400" disabled={busy} onClick={() => onCancel(o)}>Cancel</button></>}
         {open && o.pay_status === 'paid' && o.status === 'cancelled' && <button className="btn2 btn-sm" disabled={busy} onClick={() => act(o, { pay: 'refunded' })}>Mark refunded</button>}
       </div>
     </article>
@@ -176,30 +198,127 @@ function Reports({ isOwner = true }) {
 function Pricing({ toast }) {
   const [rows, setRows] = useState(null);
   const [err, setErr] = useState('');
-  useEffect(() => {
+  const [creating, setCreating] = useState(false);
+  const [editing, setEditing] = useState(false);
+  const [draft, setDraft] = useState({ label: '', value: '' });
+  const [busy, setBusy] = useState(false);
+
+  const load = () => {
     call('/api/admin/prices').then((d) => {
       if (!d.ok) { setErr(d.error || 'Could not load prices'); return; }
       setRows(Array.isArray(d.items) ? d.items : []);
     });
-  }, []);
-  if (err) return <p role="alert" className="card text-red-600 text-sm">{err}</p>;
+  };
+  useEffect(() => { load(); }, []);
+  if (err) return <p role="alert" className="card text-red-600 dark:text-red-400 text-sm">{err}</p>;
   if (!rows) return <p className="text-mute">Loading…</p>;
+
   const map = Object.fromEntries(rows.filter((r) => r.enabled).map((r) => [r.key, +r.value]));
   const ex = priceDoc(map, 20, { size: 'A4', color: false, duplex: true, copies: 1, range: 'all' });
   const set = (i, p) => setRows((a) => a.map((x, j) => (j === i ? { ...x, ...p } : x)));
-  async function save() { const r = await call('/api/admin/prices', 'PUT', rows); toast(r.ok ? 'Prices saved ✓' : r.error || 'Could not save', !r.ok); }
+
+  async function save() {
+    setBusy(true);
+    const r = await call('/api/admin/prices', 'PUT', rows);
+    setBusy(false);
+    toast(r.ok ? 'Prices saved ✓' : r.error || 'Could not save', !r.ok);
+    if (r.ok) { setEditing(false); load(); }
+  }
+
+  async function createItem(e) {
+    e.preventDefault();
+    setBusy(true);
+    const r = await call('/api/admin/prices', 'POST', { label: draft.label, value: Number(draft.value) });
+    setBusy(false);
+    if (!r.ok) { toast(r.error || 'Could not add item', true); return; }
+    toast('Price item added ✓');
+    setDraft({ label: '', value: '' });
+    setCreating(false);
+    load();
+  }
+
+  async function removeItem(p) {
+    if (!confirm(`Delete "${p.label}"?`)) return;
+    const r = await call('/api/admin/prices', 'DELETE', { key: p.key });
+    toast(r.ok ? 'Item deleted' : (r.error || 'Could not delete'), !r.ok);
+    if (r.ok) load();
+  }
+
   return (
-    <div className="space-y-4 max-w-xl">
-      <div className="card space-y-3">
-        {rows.map((p, i) => (
-          <div key={p.key} className="flex items-center gap-3">
-            <span className={`flex-1 text-sm ${p.enabled ? '' : 'text-mute line-through'}`}>{p.label}</span>
-            <input aria-label={p.label} className="inp !w-24 !min-h-11 text-right" type="number" inputMode="decimal" min="0" value={p.value} onChange={(e) => set(i, { value: e.target.value })} />
-            <button role="switch" aria-checked={!!p.enabled} aria-label={`${p.label} available`} onClick={() => set(i, { enabled: p.enabled ? 0 : 1 })} className={`w-12 h-7 rounded-full p-0.5 transition ${p.enabled ? 'bg-brand' : 'bg-line'}`}><span className={`block w-6 h-6 rounded-full bg-white transition ${p.enabled ? 'translate-x-5' : ''}`} /></button>
-          </div>))}
+    <div className="space-y-4 max-w-2xl">
+      <div className="flex items-center justify-between gap-2 flex-wrap">
+        <div>
+          <h2 className="font-bold text-lg">Price List</h2>
+          <p className="text-xs text-mute">Toggle items ON/OFF, edit names & prices, or add custom services.</p>
+        </div>
+        <div className="flex gap-2">
+          <button type="button" className="btn2 btn-sm" onClick={() => setEditing(!editing)}>
+            {editing ? 'Done editing' : '✏️ Edit names'}
+          </button>
+          <button type="button" className="btn btn-sm" onClick={() => setCreating(!creating)}>
+            {creating ? 'Close' : '+ Create'}
+          </button>
+        </div>
       </div>
-      <div className="card text-sm bg-blue-50 border-blue-200">Example: 20 pages, A4, B&W, double-sided = <b>{ex.error ? 'n/a' : `Rs. ${ex.price}`}</b></div>
-      <button className="btn w-full md:w-auto" onClick={save}>Save changes</button>
+
+      {creating && (
+        <form onSubmit={createItem} className="card space-y-3 border-brand/40">
+          <p className="font-semibold text-sm">Add new extra / finishing item</p>
+          <div className="grid sm:grid-cols-[1fr_7rem] gap-2.5">
+            <input
+              className="inp !min-h-11 text-sm"
+              placeholder="e.g. Hard cover binding, Plastic folder"
+              maxLength={60}
+              value={draft.label}
+              onChange={(e) => setDraft({ ...draft, label: e.target.value })}
+              required
+            />
+            <input
+              className="inp !min-h-11 text-sm text-right"
+              type="number"
+              inputMode="decimal"
+              min="0"
+              placeholder="Rs."
+              value={draft.value}
+              onChange={(e) => setDraft({ ...draft, value: e.target.value })}
+              required
+            />
+          </div>
+          <p className="text-[11px] text-mute">Customers can select custom items under Finishing / Extras (charged per copy).</p>
+          <button className="btn btn-sm w-full sm:w-auto" disabled={busy}>{busy ? 'Adding…' : 'Add to price list'}</button>
+        </form>
+      )}
+
+      <div className="card space-y-3">
+        {rows.map((p, i) => {
+          const isCustom = p.key.startsWith('custom_');
+          return (
+            <div key={p.key} className="flex items-center gap-2.5">
+              {editing ? (
+                <input
+                  aria-label={`Edit name for ${p.key}`}
+                  className="inp !min-h-10 text-sm flex-1"
+                  maxLength={60}
+                  value={p.label}
+                  onChange={(e) => set(i, { label: e.target.value })}
+                />
+              ) : (
+                <div className="flex-1 min-w-0">
+                  <span className={`text-sm block truncate ${p.enabled ? '' : 'text-mute line-through'}`}>{p.label}</span>
+                  {isCustom && <span className="text-[10px] uppercase tracking-wider font-semibold text-brand">Custom extra (per copy)</span>}
+                </div>
+              )}
+              <input aria-label={p.label} className="inp !w-24 !min-h-10 text-right text-sm" type="number" inputMode="decimal" min="0" value={p.value} onChange={(e) => set(i, { value: e.target.value })} />
+              <button role="switch" aria-checked={!!p.enabled} aria-label={`${p.label} available`} onClick={() => set(i, { enabled: p.enabled ? 0 : 1 })} className={`w-12 h-7 rounded-full p-0.5 transition shrink-0 ${p.enabled ? 'bg-brand' : 'bg-line'}`}><span className={`block w-6 h-6 rounded-full bg-white shadow transition ${p.enabled ? 'translate-x-5' : ''}`} /></button>
+              {isCustom && (
+                <button type="button" aria-label={`Delete ${p.label}`} onClick={() => removeItem(p)} className="w-9 h-9 rounded-lg text-mute hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-500/15 grid place-items-center shrink-0">✕</button>
+              )}
+            </div>
+          );
+        })}
+      </div>
+      <div className="card text-sm bg-blue-50/80 dark:bg-blue-500/15 border-blue-200 dark:border-blue-400/30">Example: 20 pages, A4, B&W, double-sided = <b>{ex.error ? 'n/a' : `Rs. ${ex.price}`}</b></div>
+      <button className="btn w-full md:w-auto" disabled={busy} onClick={save}>{busy ? 'Saving…' : 'Save changes'}</button>
     </div>
   );
 }
@@ -386,10 +505,10 @@ function PrintAgentCard({ toast }) {
       </div>
 
       {newToken && (
-        <div className="rounded-xl bg-blue-50 border border-blue-200 p-3 space-y-1.5">
+        <div className="rounded-xl bg-blue-50 dark:bg-blue-500/15 border border-blue-200 dark:border-blue-400/30 p-3 space-y-1.5">
           <p className="text-xs font-semibold text-brand">Copy this token once into agent/install-windows.bat:</p>
           <div className="flex items-center gap-2">
-            <code className="text-xs font-mono break-all flex-1 bg-white px-2 py-1.5 rounded-lg border border-line">{newToken}</code>
+            <code className="text-xs font-mono break-all flex-1 bg-surface text-ink px-2 py-1.5 rounded-lg border border-line">{newToken}</code>
             <button type="button" className="btn2 btn-sm shrink-0" onClick={() => { navigator.clipboard?.writeText(newToken); toast('Token copied ✓'); }}>Copy</button>
           </div>
         </div>
@@ -492,7 +611,7 @@ function Settings({ toast, onSignOut }) {
       </div>
       <div className="space-y-4">
         <div className="card text-center space-y-2 poster"><h3 className="font-bold text-lg">{s.name}</h3>
-          <img src={`/api/qr?slug=${s.slug}`} alt="QR code for your shop" className="mx-auto w-56 h-56" />
+          <img src={`/api/qr?slug=${s.slug}`} alt="QR code for your shop" className="mx-auto w-56 h-56 bg-white p-2 rounded-2xl shadow-sm" />
           <p className="font-semibold">Skip the queue. Scan. Upload. Pay. Print.</p><p className="text-xs text-mute break-all">{url}</p></div>
         <div className="flex gap-2"><button className="btn2 flex-1" onClick={() => { navigator.clipboard?.writeText(url); toast('Link copied ✓'); }}>Copy link</button><button className="btn flex-1" onClick={() => window.print()}>Print poster</button></div>
         {isOwner && (
@@ -523,7 +642,18 @@ export default function Dashboard() {
   const [reason, setReason] = useState('');
   const [busyId, setBusyId] = useState(null);
   const [loadingMore, setLoadingMore] = useState(false);
+  const [welcomeMode, setWelcomeMode] = useState(null);
   const lastId = useRef(null); const audio = useRef(null); const pagedRef = useRef(false);
+
+  useEffect(() => {
+    try {
+      const sp = new URLSearchParams(location.search);
+      if (sp.get('welcome') === '1') {
+        setWelcomeMode('new');
+        history.replaceState(null, '', '/dashboard');
+      }
+    } catch {}
+  }, []);
 
   const toast = (m, bad) => { setToastMsg({ m, bad }); setTimeout(() => setToastMsg(null), 2600); };
   const beep = () => {
@@ -600,54 +730,94 @@ export default function Dashboard() {
     const r = await call('/api/admin/shop', 'PUT', { accepting });
     toast(accepting ? 'Now accepting orders' : 'Orders paused: customers see "Closed"', !r.ok); load();
   }
-  async function signOut() { await call('/api/auth', 'DELETE'); setAuthed(false); }
+  async function signOut() { await call('/api/auth', 'DELETE'); setAuthed(false); setWelcomeMode(null); }
 
   if (authed === null) return <p className="p-6 text-mute">Loading…</p>;
-  if (!authed) return <Login onOk={load} />;
+  if (!authed) return <Login onOk={() => { setWelcomeMode('signin'); load(); }} />;
 
   const shown = data.orders;
   const FILTERS = [['active', 'Active'], ['submitted', 'New'], ['printing', 'Printing'], ['ready', 'Ready'], ['hold', 'On hold'], ['done', 'Done'], ['all', 'All']];
   const todayCash = data.stats?.todayCash ?? 0;
 
   return (
-    <div className="min-h-screen md:pl-52">
-      <aside className="hidden md:flex fixed inset-y-0 left-0 w-52 flex-col bg-white border-r border-line p-3 gap-1 no-print">
+    <div className="min-h-screen md:pl-56">
+      <aside className="hidden md:flex fixed inset-y-0 left-0 w-56 flex-col bg-surface/70 dark:bg-surface/60 backdrop-blur-xl border-r border-white/60 dark:border-white/10 p-3 gap-1 no-print">
         <div className="flex items-center gap-2.5 px-3 py-3">
           <img src="/logo.svg" alt="PrintFlow" className="w-8 h-8 rounded-lg shadow-sm shrink-0" />
           <p className="text-xl font-bold text-brand">PrintFlow</p>
         </div>
-        {navItems.map(([k, icon, l]) => <button key={k} onClick={() => setView(k)} className={`flex items-center gap-3 min-h-11 px-3 rounded-xl text-left font-medium ${view === k ? 'bg-blue-50 text-brand' : 'hover:bg-bg'}`}><span>{icon}</span>{l}{k === 'orders' && newCount > 0 && <span className="ml-auto pill bg-red-600 text-white">{newCount}</span>}</button>)}
+        {navItems.map(([k, icon, l]) => <button key={k} onClick={() => setView(k)} className={`flex items-center gap-3 min-h-11 px-3 rounded-xl text-left font-medium transition ${view === k ? 'bg-blue-600/15 dark:bg-blue-500/25 text-brand shadow-sm' : 'hover:bg-bg/70 text-ink'}`}><span>{icon}</span>{l}{k === 'orders' && newCount > 0 && <span className="ml-auto pill bg-red-600 text-white">{newCount}</span>}</button>)}
         {data.user && (
           <div className="mt-auto px-3 py-2 text-xs text-mute border-t border-line/70">
             <p className="font-semibold text-ink truncate">{data.user.name}</p>
-            <span className="pill bg-slate-100 text-slate-600 mt-1 capitalize">{data.user.role}</span>
+            <span className="pill bg-bg/80 text-mute mt-1 capitalize">{data.user.role}</span>
           </div>
         )}
       </aside>
-      <header className="sticky top-0 z-30 bg-white/90 backdrop-blur border-b border-line px-4 h-14 flex items-center justify-between gap-3 no-print">
+      <header className="sticky top-0 z-30 bg-surface/70 dark:bg-surface/65 backdrop-blur-xl border-b border-white/60 dark:border-white/10 px-4 h-14 flex items-center justify-between gap-3 no-print">
         <div className="flex items-center gap-2 min-w-0">
+          <img src="/logo.svg" alt="PrintFlow" className="w-7 h-7 rounded-lg md:hidden shrink-0" />
           <h1 className="font-bold truncate">{data.shop.name || 'Dashboard'}</h1>
-          {data.user?.role === 'staff' && <span className="pill bg-slate-100 text-slate-600 shrink-0">Staff</span>}
+          {data.user?.role === 'staff' && <span className="pill bg-bg text-mute shrink-0">Staff</span>}
           {data.agent?.autoPrint && (
-            <span className={`pill shrink-0 ${data.agent.online ? 'bg-green-100 text-green-700' : 'bg-amber-100 text-amber-800'}`}>
+            <span className={`pill shrink-0 ${data.agent.online ? 'bg-emerald-100 text-emerald-700 dark:bg-emerald-500/20 dark:text-emerald-300' : 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300'}`}>
               {data.agent.online ? '● Printer Ready' : '○ Printer Offline'}
             </span>
           )}
         </div>
-        <button role="switch" aria-checked={!!data.shop.accepting} onClick={toggleAccepting} className="flex items-center gap-2 text-sm font-medium min-h-10">
-          <span className={data.shop.accepting ? 'text-green-700' : 'text-red-700'}>{data.shop.accepting ? 'Accepting orders' : 'Paused'}</span>
-          <span className={`w-12 h-7 rounded-full p-0.5 transition ${data.shop.accepting ? 'bg-green-600' : 'bg-line'}`}><span className={`block w-6 h-6 rounded-full bg-white transition ${data.shop.accepting ? 'translate-x-5' : ''}`} /></span></button>
+        <button role="switch" aria-checked={!!data.shop.accepting} onClick={toggleAccepting} className="flex items-center gap-2 text-sm font-medium min-h-10 shrink-0">
+          <span className={data.shop.accepting ? 'text-emerald-600 dark:text-emerald-400' : 'text-red-600 dark:text-red-400'}>{data.shop.accepting ? 'Accepting' : 'Paused'}</span>
+          <span className={`w-12 h-7 rounded-full p-0.5 transition ${data.shop.accepting ? 'bg-emerald-500' : 'bg-line'}`}><span className={`block w-6 h-6 rounded-full bg-white shadow transition ${data.shop.accepting ? 'translate-x-5' : ''}`} /></span></button>
       </header>
 
       <main className="p-4 pb-28 md:pb-8 max-w-5xl mx-auto space-y-4">
+        {welcomeMode && (
+          <div className="slide-up rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 flex flex-col sm:flex-row sm:items-center justify-between gap-3 shadow-md shadow-blue-600/20">
+            <div className="space-y-0.5">
+              <p className="font-bold text-base">
+                {welcomeMode === 'new'
+                  ? `Welcome to PrintFlow, ${data.user?.name || 'Shop Owner'}! 🎉`
+                  : `Welcome back, ${data.user?.name || 'Shopkeeper'}!`}
+              </p>
+              <p className="text-xs text-blue-100">
+                {welcomeMode === 'new'
+                  ? `${data.shop.name || 'Your shop'} is live! Print your QR poster for the counter and check your paper rates.`
+                  : `${data.shop.name || 'Your shop'} is ready to receive orders.`}
+              </p>
+            </div>
+            <div className="flex items-center gap-2 shrink-0 flex-wrap">
+              {welcomeMode === 'new' && isOwner && (
+                <>
+                  <button type="button" className="min-h-9 px-3 rounded-lg bg-white text-blue-700 text-xs font-bold" onClick={() => { setView('settings'); setWelcomeMode(null); }}>Print QR Poster</button>
+                  <button type="button" className="min-h-9 px-3 rounded-lg bg-white/15 hover:bg-white/25 text-white text-xs font-semibold" onClick={() => { setView('pricing'); setWelcomeMode(null); }}>Set Prices</button>
+                </>
+              )}
+              <button type="button" aria-label="Dismiss welcome" className="w-8 h-8 rounded-full bg-white/15 hover:bg-white/25 grid place-items-center text-sm" onClick={() => setWelcomeMode(null)}>✕</button>
+            </div>
+          </div>
+        )}
         {view === 'orders' && <>
           <div className="flex gap-3 overflow-x-auto -mx-4 px-4 pb-1 md:grid md:grid-cols-4 md:mx-0 md:px-0">
-            {[['New', counts.submitted ?? 0, 'text-amber-700'], ['Printing', counts.printing ?? 0, 'text-indigo-700'], ['Ready', counts.ready ?? 0, 'text-green-700'], ['Revenue today', `Rs. ${todayCash}`, '']].map(([l, v, c]) => (
-              <div key={l} className="card shrink-0 min-w-[7.5rem]"><p className="text-sm text-mute">{l}</p><p className={`text-2xl font-bold ${c}`}>{v}</p></div>))}
+            <div className="card shrink-0 min-w-[8rem] border-t-4 border-t-amber-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-mute">New</p>
+              <p className="text-2xl font-extrabold text-amber-600 dark:text-amber-400 mt-0.5">{counts.submitted ?? 0}</p>
+            </div>
+            <div className="card shrink-0 min-w-[8rem] border-t-4 border-t-indigo-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-mute">Printing</p>
+              <p className="text-2xl font-extrabold text-indigo-600 dark:text-indigo-400 mt-0.5">{counts.printing ?? 0}</p>
+            </div>
+            <div className="card shrink-0 min-w-[8rem] border-t-4 border-t-emerald-500">
+              <p className="text-xs font-semibold uppercase tracking-wider text-mute">Ready</p>
+              <p className="text-2xl font-extrabold text-emerald-600 dark:text-emerald-400 mt-0.5">{counts.ready ?? 0}</p>
+            </div>
+            <div className="rounded-2xl p-4 shrink-0 min-w-[9.5rem] bg-gradient-to-br from-blue-600 to-indigo-600 text-white shadow-md shadow-blue-600/20">
+              <p className="text-xs font-semibold uppercase tracking-wider text-blue-100">Revenue today</p>
+              <p className="text-2xl font-extrabold mt-0.5">Rs. {todayCash}</p>
+            </div>
           </div>
           <input className="inp" type="search" placeholder="Search order number or phone" value={q} onChange={(e) => setQ(e.target.value)} aria-label="Search orders" />
           <div className="flex gap-2 overflow-x-auto -mx-4 px-4 md:mx-0 md:px-0 pb-1">
-            {FILTERS.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={`shrink-0 min-h-10 px-4 rounded-full text-sm font-medium border ${filter === k ? 'bg-ink text-white border-ink' : 'bg-white border-line'}`}>{l} <span className="opacity-60">{counts[k] ?? 0}</span></button>)}
+            {FILTERS.map(([k, l]) => <button key={k} onClick={() => setFilter(k)} className={`shrink-0 min-h-10 px-4 rounded-full text-sm font-semibold border transition ${filter === k ? 'bg-brand text-white border-brand shadow-sm shadow-blue-600/20' : 'bg-surface text-ink border-line hover:bg-bg'}`}>{l} <span className="opacity-70">{counts[k] ?? 0}</span></button>)}
           </div>
           {shown.length === 0 && <div className="card text-center text-mute py-12">{counts.all ? 'No orders match this filter.' : 'No orders yet. Scan your shop QR code with a phone and place a test order.'}</div>}
           <div className="grid lg:grid-cols-2 gap-3 items-start">{shown.map((o) => <OrderCard key={o.id} o={o} act={act} onPrint={printOrder} agent={data.agent} busy={busyId === o.id} onCancel={(x) => { setCancelFor(x); setReason(''); }} />)}</div>
@@ -658,8 +828,8 @@ export default function Dashboard() {
         {view === 'settings' && <Settings toast={toast} onSignOut={signOut} />}
       </main>
 
-      <nav className={`md:hidden fixed bottom-0 inset-x-0 z-30 bg-white border-t border-line grid ${isOwner ? 'grid-cols-4' : 'grid-cols-3'} pb-[env(safe-area-inset-bottom)] no-print`} aria-label="Main">
-        {navItems.map(([k, icon, l]) => <button key={k} onClick={() => setView(k)} className={`relative flex flex-col items-center justify-center min-h-14 text-xs font-medium ${view === k ? 'text-brand' : 'text-mute'}`}><span className="text-xl">{icon}</span>{l}{k === 'orders' && newCount > 0 && <span className="absolute top-1 right-[22%] pill bg-red-600 text-white !px-1.5">{newCount}</span>}</button>)}
+      <nav className={`md:hidden fixed bottom-0 inset-x-0 z-30 bg-surface/75 dark:bg-surface/70 backdrop-blur-xl border-t border-white/60 dark:border-white/10 grid ${isOwner ? 'grid-cols-4' : 'grid-cols-3'} pb-[env(safe-area-inset-bottom)] no-print`} aria-label="Main">
+        {navItems.map(([k, icon, l]) => <button key={k} onClick={() => setView(k)} className={`relative flex flex-col items-center justify-center min-h-14 text-xs font-semibold transition ${view === k ? 'text-brand' : 'text-mute'}`}><span className="text-xl">{icon}</span>{l}{k === 'orders' && newCount > 0 && <span className="absolute top-1 right-[22%] pill bg-red-600 text-white !px-1.5">{newCount}</span>}</button>)}
       </nav>
 
       {cancelFor && <Sheet title={`Cancel ${cancelFor.order_no}?`} onClose={() => setCancelFor(null)}>
@@ -667,9 +837,9 @@ export default function Dashboard() {
         <div className="flex gap-2 flex-wrap">{['Unreadable file', 'Wrong settings', 'Not paid', 'Customer asked'].map((r) => <button key={r} className="btn2 btn-sm" onClick={() => setReason(r)}>{r}</button>)}</div>
         <input className="inp" placeholder="Reason (optional)" maxLength={120} value={reason} onChange={(e) => setReason(e.target.value)} />
         <div className="flex gap-2"><button className="btn2 flex-1" onClick={() => setCancelFor(null)}>Keep order</button>
-          <button className="btn flex-1 !bg-red-600" onClick={() => { act(cancelFor, { status: 'cancelled', note: reason }); setCancelFor(null); }}>Cancel order</button></div>
+          <button className="btn flex-1 !from-red-600 !to-rose-600 hover:!from-red-500 hover:!to-rose-500 !shadow-red-600/25" onClick={() => { act(cancelFor, { status: 'cancelled', note: reason }); setCancelFor(null); }}>Cancel order</button></div>
       </Sheet>}
-      {toastMsg && <div role="status" className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 slide-up px-4 py-2 rounded-xl text-sm font-medium text-white shadow-lg ${toastMsg.bad ? 'bg-red-600' : 'bg-ink'}`}>{toastMsg.m}</div>}
+      {toastMsg && <div role="status" className={`fixed top-16 left-1/2 -translate-x-1/2 z-50 slide-up px-4 py-2 rounded-xl text-sm font-semibold text-white shadow-lg ${toastMsg.bad ? 'bg-red-600' : 'bg-slate-900 dark:bg-blue-600'}`}>{toastMsg.m}</div>}
     </div>
   );
 }

@@ -73,6 +73,14 @@ test('pricing validates page ranges, sanitizes inputs, and computes totals', asy
   assert.ok(priceDoc(prices, 20, { size: 'A5', color: false }).error);
   assert.ok(priceDoc(prices, 20, { size: 'A4', color: false, lamination: true }).error);
   assert.ok(priceDoc(prices, 10, { range: 'custom', rangeText: '1-99' }).error);
+
+  // Custom extras created by shopkeeper
+  const pricesWithCustom = { ...prices, custom_hard_cover_a1b2: 150 };
+  assert.deepEqual(
+    priceDoc(pricesWithCustom, 4, { size: 'A4', color: false, copies: 2, customExtras: ['custom_hard_cover_a1b2', 'invalid_key'] }),
+    { pages: 4, price: 4 * 10 * 2 + 150 * 2 }
+  );
+  assert.ok(priceDoc(pricesWithCustom, 4, { size: 'A4', color: false, customExtras: ['custom_disabled_9999'] }).error);
 });
 
 test('file magic bytes and utility helpers behave safely', async () => {

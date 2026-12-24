@@ -1,28 +1,66 @@
 @tailwind base; @tailwind components; @tailwind utilities;
+:root {
+  color-scheme: light dark;
+  --c-brand: 37 99 235;
+  --c-ink: 15 23 42;
+  --c-mute: 100 116 139;
+  --c-line: 226 232 240;
+  --c-bg: 241 245 249;
+  --c-surface: 255 255 255;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --c-brand: 59 130 246;
+    --c-ink: 248 250 252;
+    --c-mute: 148 163 184;
+    --c-line: 38 51 77;
+    --c-bg: 11 17 32;
+    --c-surface: 19 28 49;
+  }
+}
 html { -webkit-tap-highlight-color: transparent; }
-body { @apply bg-bg text-ink antialiased; font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif; touch-action: manipulation; }
+body {
+  @apply bg-bg text-ink antialiased;
+  font-family: Inter, system-ui, -apple-system, 'Segoe UI', sans-serif;
+  touch-action: manipulation;
+  background-image:
+    radial-gradient(at 10% 0%, rgba(59, 130, 246, 0.14) 0px, transparent 48%),
+    radial-gradient(at 92% 8%, rgba(99, 102, 241, 0.13) 0px, transparent 45%),
+    radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.08) 0px, transparent 50%);
+  background-attachment: fixed;
+}
+@media (prefers-color-scheme: dark) {
+  body {
+    background-image:
+      radial-gradient(at 10% 0%, rgba(59, 130, 246, 0.22) 0px, transparent 48%),
+      radial-gradient(at 92% 8%, rgba(129, 140, 248, 0.18) 0px, transparent 45%),
+      radial-gradient(at 50% 100%, rgba(16, 185, 129, 0.10) 0px, transparent 50%);
+  }
+}
 @layer components {
-  .card { @apply bg-white border border-line/80 rounded-2xl p-4 shadow-[0_1px_2px_rgba(15,23,42,0.03)]; }
-  .btn { @apply min-h-12 px-5 rounded-xl bg-brand text-white font-semibold active:scale-[.98] transition disabled:opacity-40 disabled:active:scale-100; }
-  .btn2 { @apply min-h-12 px-5 rounded-xl border border-line bg-white font-semibold active:scale-[.98] transition disabled:opacity-40 disabled:active:scale-100; }
+  .card { @apply bg-surface/75 dark:bg-surface/65 backdrop-blur-xl border border-white/70 dark:border-white/10 rounded-2xl p-4 shadow-[0_8px_30px_rgba(15,23,42,0.06)] dark:shadow-[0_10px_32px_rgba(0,0,0,0.45)]; }
+  .btn { @apply min-h-12 px-5 rounded-xl bg-gradient-to-r from-blue-600 to-indigo-600 hover:from-blue-500 hover:to-indigo-500 text-white font-semibold shadow-md shadow-blue-600/25 active:scale-[.98] transition disabled:opacity-40 disabled:active:scale-100; }
+  .btn2 { @apply min-h-12 px-5 rounded-xl border border-line/80 dark:border-white/15 bg-surface/70 dark:bg-surface/60 backdrop-blur-md text-ink hover:bg-surface font-semibold active:scale-[.98] transition disabled:opacity-40 disabled:active:scale-100; }
   .btn-sm { @apply min-h-10 px-4 rounded-lg text-sm; }
-  .inp { @apply min-h-12 w-full rounded-xl border border-line px-3 bg-white text-base transition focus:border-brand; }
+  .inp { @apply min-h-12 w-full rounded-xl border border-line/90 dark:border-white/15 px-3 bg-surface/80 dark:bg-surface/70 backdrop-blur-md text-ink placeholder:text-mute/70 text-base transition focus:border-brand focus:ring-2 focus:ring-brand/25 focus:outline-none; }
   .pill { @apply inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold; }
   .lbl { @apply text-xs uppercase tracking-wider text-mute font-semibold mb-2; }
 }
 .no-scrollbar::-webkit-scrollbar { display: none; }
 .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
-*:focus-visible { outline: 2px solid #2563EB; outline-offset: 2px; }
+*:focus-visible { outline: 2px solid #3B82F6; outline-offset: 2px; }
 @keyframes pop { 0% { transform: scale(.4); opacity: 0 } 70% { transform: scale(1.12) } 100% { transform: scale(1); opacity: 1 } }
-@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(37,99,235,.5) } 100% { box-shadow: 0 0 0 10px rgba(37,99,235,0) } }
+@keyframes pulse-ring { 0% { box-shadow: 0 0 0 0 rgba(59,130,246,.5) } 100% { box-shadow: 0 0 0 10px rgba(59,130,246,0) } }
 @keyframes slide-up { from { transform: translateY(14px); opacity: 0 } to { transform: none; opacity: 1 } }
 .pop { animation: pop .5s ease-out both } .pulse { animation: pulse-ring 1.4s infinite } .slide-up { animation: slide-up .25s ease-out both }
 @media (prefers-reduced-motion: reduce) { .pop, .pulse, .slide-up { animation: none } }
 @media print {
+  :root { --c-ink: 15 23 42; --c-mute: 71 85 105; --c-bg: 255 255 255; --c-surface: 255 255 255; --c-line: 203 213 225; }
+  body { background: #ffffff !important; color: #0f172a !important; }
   body * { visibility: hidden }
   .no-print, .no-print * { display: none !important }
   .poster, .poster * { visibility: visible }
-  .poster { position: absolute; left: 0; top: 0; width: 100%; text-align: center }
+  .poster { position: absolute; left: 0; top: 0; width: 100%; text-align: center; background: #ffffff !important; color: #0f172a !important; }
   .ticket, .ticket * { visibility: visible }
-  .ticket { position: absolute; left: 0; top: 0; width: 100%; max-width: 80mm; margin: 0 auto; border: none !important; box-shadow: none !important }
+  .ticket { position: absolute; left: 0; top: 0; width: 100%; max-width: 80mm; margin: 0 auto; border: none !important; box-shadow: none !important; background: #ffffff !important; color: #0f172a !important; }
 }

@@ -78,7 +78,7 @@ export default function RegisterShopPage() {
         setBusy(false);
         return;
       }
-      router.push('/dashboard');
+      router.push('/dashboard?welcome=1');
     } catch {
       setErr('Network problem. Please try again.');
       setBusy(false);
@@ -89,10 +89,16 @@ export default function RegisterShopPage() {
 
   return (
     <main className="max-w-md mx-auto min-h-screen p-5 py-8 space-y-5">
-      <header className="space-y-1.5">
+      <header className="space-y-3">
         <Link href="/" className="text-xs font-semibold text-brand">← Back to PrintFlow</Link>
-        <h1 className="text-2xl font-bold tracking-tight text-ink">Create your print shop</h1>
-        <p className="text-sm text-mute">Get your own QR code, live order queue, and custom price list in under a minute.</p>
+        <div className="rounded-2xl bg-gradient-to-r from-blue-600 to-indigo-600 text-white p-4 flex items-center gap-3 shadow-md shadow-blue-600/20">
+          <img src="/logo.svg" alt="PrintFlow" className="w-11 h-11 rounded-xl bg-white/15 p-0.5 shrink-0" />
+          <div>
+            <p className="text-[11px] uppercase tracking-wider font-semibold text-blue-100">Welcome to PrintFlow</p>
+            <h1 className="text-xl font-bold leading-tight">Create your print shop</h1>
+            <p className="text-xs text-blue-100 mt-0.5">Get your QR code, live queue, and custom rates in 1 minute.</p>
+          </div>
+        </div>
       </header>
 
       <form onSubmit={submit} className="card space-y-3.5 !p-5">

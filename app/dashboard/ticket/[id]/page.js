@@ -82,7 +82,10 @@ export default function OrderTicketPage({ params }) {
           <ol className="space-y-2.5 divide-y divide-dashed divide-slate-300">
             {docs.map((d, i) => {
               const s = d.settings || {};
-              const extras = ['binding', 'stapling', 'lamination'].filter((k) => s[k]);
+              const extras = [
+                ...['binding', 'stapling', 'lamination'].filter((k) => s[k]),
+                ...(Array.isArray(s.customExtras) ? s.customExtras.map((k) => k.replace(/^custom_/, '').replace(/_[0-9a-f]{4}$/, '').replace(/_/g, ' ')) : []),
+              ];
               return (
                 <li key={d.id} className={i > 0 ? 'pt-2.5' : ''}>
                   <div className="flex justify-between gap-2 text-sm">
